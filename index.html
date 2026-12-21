@@ -1,0 +1,1868 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Generador SMS — Notaría de Écija</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,400&family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f8f6f1;
+  --bg2:#f2ede4;
+  --surface:#ffffff;
+  --surface2:#faf9f7;
+  --border:#e0d9ce;
+  --border2:#ccc5b9;
+  --text:#1a1714;
+  --text2:#5a5046;
+  --text3:#8a8078;
+  --accent:#7c5c2e;
+  --accent2:#a07840;
+  --accent3:#c49a54;
+  --accentBg:#f5ede0;
+  --accentBg2:#eedfc8;
+  --ok:#2d6a4f;
+  --okBg:#e8f5ee;
+  --danger:#8b1a1a;
+  --dangerBg:#fdecea;
+  --dangerBorder:#e8b4b4;
+  --shadow:0 2px 12px rgba(100,70,30,.08), 0 1px 3px rgba(100,70,30,.06);
+  --shadow2:0 8px 32px rgba(100,70,30,.12), 0 2px 8px rgba(100,70,30,.07);
+  --radius:14px;
+  --radius2:10px;
+  --radius3:8px;
+  --mono:'DM Mono', 'Cascadia Code', 'Fira Code', monospace;
+}
+[data-theme="dark"]{
+  --bg:#141210;
+  --bg2:#1c1916;
+  --surface:#221f1b;
+  --surface2:#1a1714;
+  --border:#3a342c;
+  --border2:#4e4538;
+  --text:#e8e0d4;
+  --text2:#a89880;
+  --text3:#6e6258;
+  --accent:#d4a56a;
+  --accent2:#c49055;
+  --accent3:#b07a3c;
+  --accentBg:#2c2218;
+  --accentBg2:#3a2e1e;
+  --ok:#4ade80;
+  --okBg:#0f2a1a;
+  --danger:#f87171;
+  --dangerBg:#2a0f0f;
+  --dangerBorder:#6b2222;
+  --shadow:0 2px 12px rgba(0,0,0,.25), 0 1px 3px rgba(0,0,0,.20);
+  --shadow2:0 8px 32px rgba(0,0,0,.40), 0 2px 8px rgba(0,0,0,.25);
+}
+*{ box-sizing:border-box; margin:0; padding:0; }
+body{
+  font-family:'DM Sans', system-ui, sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.5;
+  min-height:100vh;
+}
+
+/* ─── ORNAMENTAL BACKGROUND ─── */
+body::before{
+  content:'';
+  position:fixed; inset:0; z-index:-1;
+  background:
+    radial-gradient(ellipse 900px 600px at 80% -10%, rgba(196,154,84,.12), transparent 60%),
+    radial-gradient(ellipse 700px 500px at -10% 100%, rgba(124,92,46,.10), transparent 60%),
+    var(--bg);
+  pointer-events:none;
+}
+
+/* ─── LAYOUT ─── */
+.wrap{ max-width:1220px; margin:0 auto; padding:20px 18px 40px; }
+
+/* ─── HEADER ─── */
+.header{
+  display:flex; justify-content:space-between; align-items:center;
+  gap:16px; flex-wrap:wrap;
+  padding:16px 22px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  margin-bottom:18px;
+}
+.header-brand{ display:flex; align-items:center; gap:14px; }
+.seal{
+  width:46px; height:46px;
+  border:2px solid var(--border2);
+  border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:22px;
+  background:var(--accentBg);
+  flex-shrink:0;
+  box-shadow:0 1px 4px rgba(100,70,30,.10);
+}
+.brand-text h1{
+  font-family:'Crimson Pro', Georgia, serif;
+  font-size:19px; font-weight:600;
+  letter-spacing:.3px;
+  color:var(--text);
+  line-height:1.2;
+}
+.brand-text p{
+  font-size:12px; color:var(--text3);
+  margin-top:2px; letter-spacing:.2px;
+}
+.header-actions{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.version-badge{
+  font-size:11px; font-weight:600;
+  padding:5px 10px;
+  border-radius:999px;
+  background:var(--accentBg);
+  color:var(--accent);
+  border:1px solid var(--accentBg2);
+  letter-spacing:.4px;
+  font-family:var(--mono);
+}
+
+/* ─── BUTTONS ─── */
+.btn{
+  display:inline-flex; align-items:center; gap:7px;
+  padding:9px 16px;
+  border-radius:var(--radius2);
+  border:1px solid var(--border2);
+  background:var(--surface);
+  color:var(--text);
+  font-family:'DM Sans', sans-serif;
+  font-size:13.5px; font-weight:500;
+  cursor:pointer;
+  transition:all .15s ease;
+  box-shadow:0 1px 3px rgba(0,0,0,.06);
+  white-space:nowrap;
+}
+.btn:hover{
+  border-color:var(--accent3);
+  background:var(--accentBg);
+  color:var(--accent);
+  box-shadow:0 2px 8px rgba(100,70,30,.12);
+}
+.btn:active{ transform:translateY(1px); box-shadow:none; }
+.btn-primary{
+  background:linear-gradient(135deg, var(--accent), var(--accent2));
+  color:#fff; border-color:transparent;
+  font-weight:600;
+  box-shadow:0 2px 10px rgba(124,92,46,.25);
+}
+.btn-primary:hover{
+  background:linear-gradient(135deg, var(--accent2), var(--accent3));
+  color:#fff;
+  box-shadow:0 4px 16px rgba(124,92,46,.35);
+  border-color:transparent;
+}
+.btn-icon{
+  padding:8px 10px;
+  font-size:16px;
+  min-width:38px;
+  justify-content:center;
+}
+.btn-sm{ padding:7px 12px; font-size:12.5px; }
+.btn-wa{
+  background:linear-gradient(135deg, #1f9d55, #25d366);
+  color:#fff; border-color:transparent; font-weight:600;
+  box-shadow:0 2px 10px rgba(37,211,102,.25);
+}
+.btn-wa:hover{
+  background:linear-gradient(135deg, #178a48, #1fbf5b);
+  color:#fff; border-color:transparent;
+  box-shadow:0 4px 16px rgba(37,211,102,.35);
+}
+.wa-box{
+  margin-top:14px; padding:12px 14px;
+  border:1px solid var(--border); border-radius:var(--radius2);
+  background:var(--surface2);
+}
+.wa-row{ display:flex; gap:8px; align-items:stretch; flex-wrap:wrap; }
+.wa-row input{ flex:1 1 170px; width:auto; font-family:var(--mono); }
+.wa-row select{ flex:0 1 190px; width:auto; }
+.wa-num{ margin-top:6px; font-size:12px; color:var(--text3); font-family:var(--mono); }
+.wa-num.ok{ color:var(--ok); }
+.wa-num.err{ color:var(--danger); }
+
+/* ─── CARDS ─── */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  overflow:hidden;
+}
+.card-header{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:14px 20px;
+  border-bottom:1px solid var(--border);
+  background:var(--surface2);
+}
+.card-header-left{ display:flex; align-items:center; gap:10px; }
+.card-icon{
+  width:32px; height:32px;
+  border-radius:var(--radius3);
+  background:var(--accentBg);
+  border:1px solid var(--accentBg2);
+  display:flex; align-items:center; justify-content:center;
+  font-size:15px; flex-shrink:0;
+}
+.card-title{
+  font-family:'Crimson Pro', Georgia, serif;
+  font-size:16px; font-weight:600;
+  color:var(--text); letter-spacing:.2px;
+}
+.card-hint{ font-size:12px; color:var(--text3); }
+.card-body{ padding:20px; }
+
+/* ─── GRID LAYOUT ─── */
+.main-grid{
+  display:grid;
+  grid-template-columns: 1fr 1fr;
+  gap:16px;
+}
+@media(max-width:960px){ .main-grid{ grid-template-columns:1fr; } }
+
+/* ─── FORM ─── */
+.form-group{ margin-bottom:14px; }
+.form-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+@media(max-width:580px){ .form-row{ grid-template-columns:1fr; } }
+.form-row-3{ display:grid; grid-template-columns:1fr 1fr 1.6fr; gap:10px; }
+@media(max-width:720px){ .form-row-3{ grid-template-columns:1fr 1fr; } }
+@media(max-width:480px){ .form-row-3{ grid-template-columns:1fr; } }
+
+label.field-label{
+  display:block;
+  font-size:11.5px; font-weight:600;
+  text-transform:uppercase; letter-spacing:.6px;
+  color:var(--text3);
+  margin-bottom:6px;
+}
+input[type=text], input[type=date], input:not([type=checkbox]):not([type=file]),
+select, textarea{
+  width:100%;
+  padding:10px 13px;
+  border-radius:var(--radius3);
+  border:1px solid var(--border2);
+  background:var(--bg);
+  color:var(--text);
+  font-family:'DM Sans', sans-serif;
+  font-size:14px;
+  outline:none;
+  transition:border-color .15s ease, box-shadow .15s ease, background .15s ease;
+  -webkit-appearance:none;
+}
+input:focus, select:focus, textarea:focus{
+  border-color:var(--accent2);
+  box-shadow:0 0 0 3px rgba(196,154,84,.18);
+  background:var(--surface);
+}
+input[readonly]{
+  background:var(--accentBg);
+  border-color:var(--accentBg2);
+  font-weight:600; color:var(--accent);
+  font-family:var(--mono); font-size:13.5px;
+}
+textarea{
+  min-height:190px; resize:vertical;
+  font-family:var(--mono); font-size:13px;
+  line-height:1.6;
+}
+select option[disabled]{ color:var(--text3); }
+
+/* Cuenta roja */
+select.cuenta-roja{
+  border-color:var(--dangerBorder) !important;
+  background:var(--dangerBg) !important;
+  color:var(--danger) !important;
+  font-weight:600;
+}
+[data-theme="dark"] select.cuenta-roja{
+  color:#f87171 !important;
+}
+
+/* ─── SEPARATORS & HELPERS ─── */
+.divider{
+  border:none; border-top:1px solid var(--border);
+  margin:18px 0;
+}
+.helper{
+  margin-top:8px;
+  font-size:12px; color:var(--text3);
+  line-height:1.6;
+}
+.helper b{ color:var(--text2); font-weight:600; }
+
+/* ─── ACTION ROW ─── */
+.action-row{
+  display:flex; flex-wrap:wrap; gap:8px;
+  margin-top:16px;
+}
+
+/* ─── AVISO CUENTA ─── */
+.aviso-cuenta{
+  margin-top:8px; padding:10px 13px;
+  border-radius:var(--radius3);
+  border:1px solid var(--dangerBorder);
+  background:var(--dangerBg);
+  color:var(--danger);
+  font-size:13px; font-weight:600;
+  display:none;
+}
+.aviso-cuenta.visible{ display:block; }
+.aviso-cuenta b{ font-weight:700; }
+
+/* ─── OK / COPIADO ─── */
+.copy-ok{
+  display:none;
+  align-items:center; gap:6px;
+  margin-top:10px; padding:9px 13px;
+  border-radius:var(--radius3);
+  border:1px solid rgba(45,106,79,.35);
+  background:var(--okBg);
+  color:var(--ok);
+  font-size:13px; font-weight:600;
+  animation: fadeIn .2s ease;
+}
+.copy-ok.visible{ display:flex; }
+@keyframes fadeIn{ from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:none} }
+
+/* ─── CHAR COUNTER ─── */
+.char-row{
+  display:flex; justify-content:space-between;
+  align-items:center; margin-top:6px;
+}
+.char-count{
+  font-size:12px; font-family:var(--mono);
+  color:var(--text3);
+  transition:color .15s;
+}
+.char-count.over{ color:var(--danger); font-weight:700; }
+.char-count.warn{ color:#c27c00; font-weight:600; }
+.sms-parts{
+  font-size:11.5px; color:var(--text3);
+  font-family:var(--mono);
+}
+
+/* ─── CUENTA SECTION (4 cols) ─── */
+.reg-grid{
+  display:grid;
+  grid-template-columns: 1fr 1.2fr 1.8fr auto;
+  gap:10px; align-items:end;
+}
+@media(max-width:760px){ .reg-grid{ grid-template-columns:1fr 1fr; } }
+@media(max-width:480px){ .reg-grid{ grid-template-columns:1fr; } }
+
+.checkbox-wrap{
+  display:flex; align-items:center; gap:8px;
+  padding-bottom:2px;
+}
+.checkbox-wrap input[type=checkbox]{
+  width:16px !important; height:16px;
+  accent-color:var(--accent);
+  cursor:pointer;
+}
+.checkbox-wrap label{ text-transform:none; letter-spacing:0; font-size:13px; font-weight:500; color:var(--text2); margin:0; }
+
+/* LIST select */
+select[size]{
+  background:var(--bg);
+  border:1px solid var(--border2);
+  border-radius:var(--radius3);
+  height:140px;
+  font-size:13px;
+}
+select[size] option{
+  padding:7px 10px;
+  border-bottom:1px solid var(--border);
+}
+select[size] option:checked{ background:var(--accentBg); color:var(--accent); }
+
+/* ─── TABS (cuentas / plantillas) ─── */
+.tabs-wrap{
+  display:flex; gap:0;
+  border-bottom:2px solid var(--border);
+  margin-bottom:0;
+}
+.tab-btn{
+  padding:10px 18px;
+  font-size:13.5px; font-weight:500;
+  border:none; background:transparent;
+  color:var(--text3); cursor:pointer;
+  border-bottom:2px solid transparent;
+  margin-bottom:-2px;
+  transition:color .15s, border-color .15s;
+  font-family:'DM Sans', sans-serif;
+}
+.tab-btn:hover{ color:var(--text2); }
+.tab-btn.active{ color:var(--accent); border-bottom-color:var(--accent); font-weight:600; }
+.tab-panel{ display:none; padding:20px; }
+.tab-panel.active{ display:block; }
+
+/* ─── TOAST ─── */
+.toast-wrap{
+  position:fixed; top:18px; right:18px; z-index:9999;
+  display:flex; flex-direction:column; gap:8px;
+  pointer-events:none;
+}
+.toast{
+  min-width:260px; max-width:360px;
+  padding:12px 16px;
+  border-radius:var(--radius2);
+  background:var(--text);
+  color:var(--bg);
+  border:1px solid var(--border2);
+  box-shadow:var(--shadow2);
+  font-size:13.5px; font-weight:600;
+  opacity:0;
+  transform:translateX(12px);
+  animation:toastIn .2s ease forwards;
+}
+.toast small{ display:block; font-weight:400; opacity:.75; margin-top:3px; font-size:12px; }
+@keyframes toastIn{ to{opacity:1;transform:none} }
+@keyframes toastOut{ to{opacity:0;transform:translateX(12px)} }
+
+/* ─── MODAL ─── */
+.modal-overlay{
+  position:fixed; inset:0;
+  background:rgba(0,0,0,.5);
+  z-index:10000;
+  display:none; align-items:center; justify-content:center;
+  padding:20px;
+  backdrop-filter:blur(4px);
+}
+.modal-overlay.open{ display:flex; }
+.modal-box{
+  max-width:400px; width:100%;
+  padding:24px 26px;
+  background:var(--surface);
+  border:2px solid var(--dangerBorder);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow2);
+  text-align:center;
+}
+.modal-icon{ font-size:32px; margin-bottom:10px; }
+.modal-box h3{
+  font-family:'Crimson Pro', serif; font-size:20px; font-weight:600;
+  color:var(--danger); margin-bottom:8px;
+}
+.modal-box p{ font-size:14px; color:var(--text2); line-height:1.6; margin-bottom:16px; }
+.modal-box button{
+  padding:9px 20px; border-radius:var(--radius3);
+  border:1px solid var(--border2);
+  background:var(--accent); color:#fff;
+  font-weight:600; font-family:'DM Sans',sans-serif;
+  cursor:pointer; font-size:14px;
+  transition:background .15s;
+}
+.modal-box button:hover{ background:var(--accent2); }
+
+/* ─── HIDDEN ─── */
+.hidden{ display:none !important; }
+
+/* ─── SECTION SPACING ─── */
+.section-gap{ margin-top:18px; }
+
+/* ─── NOTARIA INFO FOOTER ─── */
+.footer{
+  margin-top:28px; padding:14px 20px;
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  background:var(--surface2);
+  display:flex; align-items:center; gap:12px;
+  font-size:12px; color:var(--text3);
+  flex-wrap:wrap;
+}
+.footer a{ color:var(--accent2); text-decoration:none; }
+.footer a:hover{ text-decoration:underline; }
+.footer-sep{ color:var(--border2); }
+
+/* SMS preview styling */
+.sms-preview-text{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:var(--radius3);
+  padding:12px 14px;
+  font-size:13px; font-family:var(--mono);
+  line-height:1.7;
+  color:var(--text2);
+  min-height:80px;
+  word-break:break-word;
+  margin-top:10px;
+  display:none;
+}
+.sms-preview-text.visible{ display:block; }
+.sms-key{ color:var(--accent); font-weight:600; }
+
+/* ─── VARIABLE CHIPS (editor plantillas) ─── */
+.var-toolbar{ margin:0 0 12px; }
+.var-toolbar-label{
+  display:block;
+  font-size:11.5px; color:var(--text3);
+  margin-bottom:8px; line-height:1.5;
+}
+.var-toolbar-label b{ color:var(--text2); font-weight:600; }
+.var-chips{ display:flex; flex-wrap:wrap; gap:7px; }
+.var-chip{
+  display:inline-flex; align-items:center; gap:5px;
+  padding:6px 12px; border-radius:999px;
+  background:var(--accentBg); color:var(--accent);
+  border:1px solid var(--accentBg2);
+  font-size:12.5px; font-weight:600;
+  cursor:grab; user-select:none;
+  transition:all .15s ease;
+}
+.var-chip:hover{
+  background:var(--accentBg2);
+  border-color:var(--accent3);
+  box-shadow:0 2px 6px rgba(124,92,46,.15);
+}
+.var-chip:active{ cursor:grabbing; transform:scale(.96); }
+.var-chip.dragging{ opacity:.45; }
+textarea.drop-target{
+  border-color:var(--accent2) !important;
+  box-shadow:0 0 0 3px rgba(196,154,84,.30) !important;
+  background:var(--accentBg) !important;
+}
+
+/* scrollbar */
+::-webkit-scrollbar{ width:6px; height:6px; }
+::-webkit-scrollbar-track{ background:transparent; }
+::-webkit-scrollbar-thumb{ background:var(--border2); border-radius:4px; }
+::-webkit-scrollbar-thumb:hover{ background:var(--accent3); }
+</style>
+</head>
+<body>
+
+<!-- MODAL CUENTA -->
+<div id="modalCuenta" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-icon">⚠️</div>
+    <h3>Cuenta bancaria seleccionada</h3>
+    <p id="modalCuentaTexto"></p>
+    <button onclick="cerrarModalCuenta()">Aceptar</button>
+  </div>
+</div>
+
+<!-- TOASTS -->
+<div id="toastWrap" class="toast-wrap"></div>
+
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-brand">
+      <div class="seal">⚖️</div>
+      <div class="brand-text">
+        <h1>Generador de Modelos SMS — Notaría de Écija</h1>
+        <p>Plantillas, cuentas bancarias y exportación/importación JSON</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="version-badge">PJLR · V21/12.0</span>
+      <button class="btn btn-icon" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
+    </div>
+  </div>
+
+  <!-- FILA PRINCIPAL -->
+  <div class="main-grid">
+
+    <!-- COLUMNA IZQUIERDA: FORMULARIO -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-left">
+          <div class="card-icon">📝</div>
+          <span class="card-title">Datos del SMS</span>
+        </div>
+        <span class="card-hint">Selecciona el tipo y rellena los campos</span>
+      </div>
+      <div class="card-body">
+
+        <div class="form-group">
+          <label class="field-label">Tipo de SMS</label>
+          <select id="tipoSMS" onchange="ajustarFormulario()">
+            <option value="1">1 — Aviso con importe</option>
+            <option value="2">2 — Aviso retirada de documentos</option>
+            <option value="3">3 — Texto libre</option>
+            <option value="4">4 — Liquidación provisión de fondos (a favor del cliente)</option>
+            <option value="5">5 — Liquidación provisión de fondos (a favor de la Notaría)</option>
+            <option value="6">6 — Aviso llamadas por WhatsApp</option>
+            <option value="7">7 — Recordatorio de cita</option>
+          </select>
+        </div>
+
+        <!-- BLOQUE DATOS ESTÁNDAR -->
+        <div id="bloqueDatosEstandar">
+          <div class="form-row">
+            <div class="form-group" id="grpFecha">
+              <label class="field-label">Fecha de firma</label>
+              <input id="fecha" placeholder="01/02/2026">
+            </div>
+            <div class="form-group" id="grpNum">
+              <label class="field-label">Nº escritura / protocolo / factura</label>
+              <input id="num" placeholder="AI/1000">
+            </div>
+          </div>
+          <div class="form-group" id="grpConcepto">
+            <label class="field-label">Concepto</label>
+            <input id="concepto" list="conceptosGuardados" placeholder="COMPRAVENTA / HERENCIA / DONACIÓN…">
+            <datalist id="conceptosGuardados"></datalist>
+          </div>
+          <div class="form-group" id="grpCliente">
+            <label class="field-label">Cliente (apellidos, nombre)</label>
+            <input id="cliente" placeholder="APELLIDOS, NOMBRE">
+          </div>
+        </div>
+
+        <!-- BLOQUE IMPORTE (plantillas personalizadas con {{IMPORTE}}) -->
+        <div id="bloqueImporteCustom" class="hidden">
+          <div class="form-group">
+            <label class="field-label">Importe (€)</label>
+            <input id="importeCustom" placeholder="0,00">
+            <div class="helper">Se insertará en el lugar del campo <b>{{IMPORTE}}</b> de la plantilla.</div>
+          </div>
+        </div>
+
+        <!-- BLOQUE CUENTA (plantillas personalizadas con {{CUENTA}}) -->
+        <div id="bloqueCuentaCustom" class="hidden">
+          <div class="form-group">
+            <label class="field-label">Cuenta bancaria del notario</label>
+            <select id="cuentaCustom" class="cuenta-roja"></select>
+            <div id="avisoCuentaCustom" class="aviso-cuenta"></div>
+            <div class="helper">Se insertará en el lugar del campo <b>{{CUENTA}}</b> de la plantilla (entidad e IBAN del notario seleccionado).</div>
+          </div>
+        </div>
+
+        <!-- BLOQUE TEXTO LIBRE -->
+        <div id="bloqueTextoLibre" class="hidden">
+          <div class="form-group">
+            <label class="field-label">Texto libre</label>
+            <textarea id="textoLibre" placeholder="Escribe aquí el contenido del SMS (sin el encabezado ni la nota final)…"></textarea>
+            <div class="helper">Se insertará entre <b>NOTARIA DE ECIJA:</b> y la Nota final automáticamente.</div>
+          </div>
+        </div>
+
+        <!-- BLOQUE CITA (tipo 7) -->
+        <div id="bloqueCita" class="hidden">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label">Tratamiento</label>
+              <select id="citaTrat">
+                <option value="Distinguida Sra.">Distinguida Sra.</option>
+                <option value="Distinguido Sr.">Distinguido Sr.</option>
+                <option value="Distinguidos Sres.">Distinguidos Sres.</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="field-label">Nombre y apellidos</label>
+              <input id="citaNombre" placeholder="MARIA DEL CARMEN DELGADO ROLDAN">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label">Fecha de la cita</label>
+              <input id="citaFecha" type="date">
+            </div>
+            <div class="form-group">
+              <label class="field-label">Hora de la cita</label>
+              <input id="citaHora" type="time">
+            </div>
+          </div>
+          <div class="helper">Genera: <b>Distinguida Sra. NOMBRE, Le recuerdo que tiene una cita en la notaría el próximo dd/mm/aaaa a las hh:mm horas. Saluda Atte.</b> Con «Distinguidos Sres.» el texto pasa a plural (Les recuerdo… tienen…).</div>
+        </div>
+
+        <!-- BLOQUE LIQUIDACIÓN -->
+        <div id="bloqueLiquidacion" class="hidden">
+          <div class="form-group">
+            <label class="field-label">Importe liquidación provisión de fondos (€)</label>
+            <input id="importeLiquidacion" placeholder="0,00">
+          </div>
+
+          <div id="bloqueCuentaLiquidacion">
+            <div class="form-group">
+              <label class="field-label">Cuenta bancaria (solo si es a favor de la Notaría)</label>
+              <select id="cuentaLiquidacion" class="cuenta-roja"></select>
+              <div id="avisoCuentaLiq" class="aviso-cuenta"></div>
+            </div>
+          </div>
+
+          <div class="helper">
+            • <b>Tipo 4:</b> devolución a favor del cliente (sin mostrar cuenta bancaria).<br>
+            • <b>Tipo 5:</b> ingreso a favor de la Notaría (mostrando la cuenta seleccionada).
+          </div>
+        </div>
+
+        <!-- BLOQUE IMPORTE -->
+        <div id="bloqueImporte">
+          <hr class="divider">
+          <div class="form-group">
+            <label class="field-label">Tipo de importe</label>
+            <select id="tipoImporte" onchange="ajustarImportes()">
+              <option value="NOTARIA">NOTARÍA</option>
+              <option value="NOTARIA + IMPUESTOS JUNTA DE ANDALUCIA">NOTARÍA + IMPUESTOS JUNTA DE ANDALUCÍA</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="field-label">Importe factura notaría (€)</label>
+              <input id="importeFactura" oninput="calcularTotal()" placeholder="0,00">
+            </div>
+            <div id="bloqueImpuesto" class="form-group">
+              <label class="field-label">Importe impuesto Junta (€)</label>
+              <input id="importeImpuesto" oninput="calcularTotal()" placeholder="0,00">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label">Total a pagar (€)</label>
+            <input id="importeTotal" readonly placeholder="0,00">
+          </div>
+
+          <div class="form-group">
+            <label class="field-label">Cuenta bancaria para el ingreso</label>
+            <select id="cuenta" class="cuenta-roja"></select>
+            <div id="avisoCuenta" class="aviso-cuenta"></div>
+            <div class="helper">El SMS utilizará el importe <b>total</b> calculado automáticamente.</div>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button class="btn btn-primary" onclick="generar()">
+            <span>⚡</span> Generar SMS
+          </button>
+          <button class="btn" onclick="limpiar()">
+            <span>✕</span> Limpiar
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- COLUMNA DERECHA: SMS GENERADO -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-left">
+          <div class="card-icon">📨</div>
+          <span class="card-title">Texto del SMS</span>
+        </div>
+        <span class="card-hint">Listo para copiar y enviar</span>
+      </div>
+      <div class="card-body">
+
+        <div class="action-row" style="margin-top:0">
+          <button class="btn btn-primary btn-sm" onclick="copiar(true)">
+            <span>📋</span> Copiar con *
+          </button>
+          <button class="btn btn-sm" onclick="copiar(false)">
+            <span>📄</span> Copiar sin *
+          </button>
+          <button class="btn btn-sm" onclick="compartir()" id="btnCompartir" style="display:none">
+            <span>↗</span> Compartir
+          </button>
+        </div>
+
+        <!-- ENVÍO DIRECTO POR WHATSAPP -->
+        <div class="wa-box">
+          <label class="field-label" for="waTelefono">Enviar por WhatsApp — móvil del cliente</label>
+          <div class="wa-row">
+            <input id="waTelefono" type="tel" inputmode="tel" autocomplete="off"
+                   placeholder="Ej.: 612 345 678 o +34 612 345 678"
+                   oninput="previsualizarTelefonoWA()"
+                   onkeydown="if(event.key==='Enter'){event.preventDefault();enviarWhatsApp();}">
+            <select id="waModo" title="Cómo abrir WhatsApp" onchange="guardarModoWA()">
+              <option value="desktop">WhatsApp Escritorio</option>
+              <option value="web">WhatsApp Web / móvil</option>
+            </select>
+            <button class="btn btn-wa btn-sm" onclick="enviarWhatsApp()" title="Abre el chat con el texto ya escrito">
+              <span>💬</span> Enviar por WhatsApp
+            </button>
+          </div>
+          <div id="waNum" class="wa-num"></div>
+          <div class="helper">
+            Abre el chat del cliente con el mensaje ya escrito (con las negritas *); solo queda pulsar <b>Enviar</b> en WhatsApp.
+            Si el número no lleva prefijo se añade <b>+34</b>. Si lo deja vacío, WhatsApp le pedirá elegir el contacto.
+          </div>
+        </div>
+
+        <div id="copyOk" class="copy-ok" style="margin-top:10px">
+          <span>✅</span> Copiado al portapapeles
+        </div>
+
+        <div class="form-group" style="margin-top:14px">
+          <label class="field-label">SMS generado</label>
+          <textarea id="salida" placeholder="Aquí aparecerá el texto del SMS una vez generado…" oninput="actualizarContador()"></textarea>
+          <div class="char-row">
+            <span class="char-count" id="charCount">0 caracteres</span>
+            <span class="sms-parts" id="smsParts"></span>
+          </div>
+        </div>
+
+        <div class="helper">
+          <b>Copiar con *</b> mantiene el formato negrita de WhatsApp.<br>
+          <b>Copiar sin *</b> elimina los asteriscos (apto para SMS estándar).
+        </div>
+
+        <hr class="divider">
+        <!-- PREVISUALIZACIÓN -->
+        <div>
+          <label class="field-label">Vista previa del SMS</label>
+          <div id="smsPrev" class="sms-preview-text"></div>
+          <div class="helper" id="prevHint" style="display:none">La vista previa muestra el texto con el formato aplicado.</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL INFERIOR: TABS de gestión -->
+  <div class="card section-gap">
+    <div class="tabs-wrap">
+      <button class="tab-btn active" onclick="switchTab('cuentas')" id="tabCuentas">
+        🏦 Cuentas bancarias
+      </button>
+      <button class="tab-btn" onclick="switchTab('plantillas')" id="tabPlantillas">
+        💬 Tipos personalizados
+      </button>
+    </div>
+
+    <!-- TAB: CUENTAS -->
+    <div id="panelCuentas" class="tab-panel active">
+      <div class="reg-grid">
+        <div class="form-group" style="margin:0">
+          <label class="field-label">Alias</label>
+          <input id="ctaAlias" placeholder="IMM">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="field-label">Entidad bancaria</label>
+          <input id="ctaBanco" placeholder="Banco Santander">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="field-label">IBAN</label>
+          <input id="ctaIban" placeholder="ES00.0000.0000.0000.0000.0000">
+        </div>
+        <div class="form-group" style="margin:0">
+          <div class="checkbox-wrap" style="margin-top:26px">
+            <input type="checkbox" id="ctaActiva" checked>
+            <label for="ctaActiva">Activa</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-primary btn-sm" onclick="guardarCuenta()">💾 Guardar / Actualizar</button>
+        <button class="btn btn-sm" onclick="borrarCuenta()">🗑 Borrar</button>
+        <button class="btn btn-sm" onclick="exportarCuentas()">⬆ Exportar .json</button>
+        <button class="btn btn-sm" onclick="document.getElementById('fileImportCtas').click()">⬇ Importar .json</button>
+        <input id="fileImportCtas" type="file" accept="application/json,.json" style="display:none" onchange="importarCuentas(event)">
+      </div>
+
+      <hr class="divider">
+      <label class="field-label">Cuentas guardadas</label>
+      <select id="listaCuentas" size="5" onchange="cargarCuentaSeleccionada()"></select>
+      <div class="helper">
+        Estas cuentas alimentan el selector de «Cuenta bancaria» al generar el SMS. Exporta un .json como copia de seguridad o para migrar entre dispositivos.
+      </div>
+    </div>
+
+    <!-- TAB: PLANTILLAS -->
+    <div id="panelPlantillas" class="tab-panel">
+      <div class="form-row" style="margin-bottom:12px">
+        <div class="form-group" style="margin:0">
+          <label class="field-label">Código</label>
+          <input id="tplCodigo" placeholder="Ej.: 8">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="field-label">Título</label>
+          <input id="tplTitulo" placeholder="Ej.: Aviso documentación pendiente">
+        </div>
+      </div>
+
+      <!-- BARRA DE CAMPOS VARIABLES -->
+      <div class="var-toolbar" id="varToolbar">
+        <span class="var-toolbar-label">
+          <b>Campos variables</b> — arrástralos al texto o haz clic para insertarlos donde esté el cursor:
+        </span>
+        <div class="var-chips">
+          <span class="var-chip" draggable="true" data-var="FECHA">📅 Fecha de firma</span>
+          <span class="var-chip" draggable="true" data-var="NUM">📄 Nº de escritura</span>
+          <span class="var-chip" draggable="true" data-var="CONCEPTO">🏷️ Concepto</span>
+          <span class="var-chip" draggable="true" data-var="CLIENTE">👤 Cliente</span>
+          <span class="var-chip" draggable="true" data-var="IMPORTE">💶 Importe</span>
+          <span class="var-chip" draggable="true" data-var="CUENTA">🏦 Cuenta del notario</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="field-label">Texto del SMS <span style="font-weight:400;text-transform:none;letter-spacing:0">(sin «NOTARIA DE ECIJA:» ni Nota final)</span></label>
+        <textarea id="tplTexto" style="min-height:120px" placeholder="Le recordamos que debe aportar la documentación pendiente para la escritura Num. {{NUM}} de {{CONCEPTO}} firmada por {{CLIENTE}} el {{FECHA}}…"></textarea>
+        <div class="helper">
+          • Se generará como: <b>NOTARIA DE ECIJA: [SU TEXTO] Nota: …</b><br>
+          • Los campos variables se escriben como <b>{{FECHA}}</b>, <b>{{NUM}}</b>, <b>{{CONCEPTO}}</b>, <b>{{CLIENTE}}</b>, <b>{{IMPORTE}}</b>, <b>{{CUENTA}}</b> y se sustituyen al generar el SMS. Envuélvalos en asteriscos (<b>*{{CLIENTE}}*</b>) para que salgan en negrita.<br>
+          • <b>{{CUENTA}}</b> inserta la entidad y el IBAN de la cuenta del notario que seleccione al generar el SMS (Inmaculada Mateos Martel o Mª de los Ángeles García Ortiz).<br>
+          • Recomendación: use códigos a partir del 8 para no solapar con los tipos predefinidos.
+        </div>
+      </div>
+
+      <div class="checkbox-wrap" style="margin-bottom:12px">
+        <input type="checkbox" id="tplActiva" checked>
+        <label for="tplActiva">Plantilla activa (aparece en el selector principal)</label>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn-primary btn-sm" onclick="guardarPlantilla()">💾 Guardar / Actualizar</button>
+        <button class="btn btn-sm" onclick="borrarPlantilla()">🗑 Borrar</button>
+        <button class="btn btn-sm" onclick="exportarPlantillas()">⬆ Exportar .json</button>
+        <button class="btn btn-sm" onclick="document.getElementById('fileImportTpl').click()">⬇ Importar .json</button>
+        <input id="fileImportTpl" type="file" accept="application/json,.json" style="display:none" onchange="importarPlantillas(event)">
+      </div>
+
+      <hr class="divider">
+      <label class="field-label">Tipos personalizados guardados</label>
+      <select id="listaPlantillas" size="5" onchange="cargarPlantillaSeleccionada()"></select>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <span>⚖️ <b>Notaría de Écija</b></span>
+    <span class="footer-sep">·</span>
+    <a href="https://notariadeecija.es/" target="_blank">notariadeecija.es</a>
+    <span class="footer-sep">·</span>
+    <a href="mailto:info@notariadeecija.es">info@notariadeecija.es</a>
+    <span class="footer-sep">·</span>
+    <span>📞 955 90 56 39 / 955 87 61 61</span>
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+/* ===================== TEMA ===================== */
+const THEME_KEY = "sms_theme_v2";
+function toggleTheme(){
+  const t = document.documentElement.getAttribute("data-theme");
+  const next = t === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem(THEME_KEY, next);
+}
+(function(){
+  document.documentElement.setAttribute("data-theme", localStorage.getItem(THEME_KEY) || "light");
+})();
+
+/* ===================== TABS ===================== */
+function switchTab(tab){
+  ["cuentas","plantillas"].forEach(t=>{
+    document.getElementById("panel" + t.charAt(0).toUpperCase() + t.slice(1))
+      .classList.toggle("active", t === tab);
+    document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1))
+      .classList.toggle("active", t === tab);
+  });
+}
+
+/* ===================== MODAL ===================== */
+function mostrarModalCuenta(titulo, texto){
+  const m = document.getElementById("modalCuenta");
+  document.getElementById("modalCuentaTexto").innerHTML = texto;
+  m.classList.add("open");
+}
+function cerrarModalCuenta(){
+  document.getElementById("modalCuenta").classList.remove("open");
+}
+document.getElementById("modalCuenta").addEventListener("click", function(e){
+  if(e.target === this) cerrarModalCuenta();
+});
+
+/* ===================== TOASTS ===================== */
+function showToast(title, subtitle){
+  const wrap = document.getElementById("toastWrap");
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.innerHTML = title + (subtitle ? `<small>${subtitle}</small>` : "");
+  wrap.appendChild(t);
+  setTimeout(()=>{
+    t.style.animation = "toastOut .22s ease forwards";
+    setTimeout(()=>t.remove(), 240);
+  }, 2400);
+}
+
+/* ===================== CUENTAS (localStorage) ===================== */
+const CTA_KEY = "sms_cuentas_v1";
+function cargarCuentas(){
+  try{ return JSON.parse(localStorage.getItem(CTA_KEY) || "[]"); }
+  catch(e){ return []; }
+}
+function guardarCuentas(a){ localStorage.setItem(CTA_KEY, JSON.stringify(a)); }
+function cuentaToText(c){ return `${c.alias} – ${c.banco} – ${c.iban}`; }
+function cuentaToTextFull(c){
+  return `${c.activa === false ? "⛔" : "✅"} ${c.alias} – ${c.banco} – ${c.iban}`;
+}
+function notarioPorAlias(alias){
+  const a = (alias || "").toUpperCase();
+  if(a.startsWith("IMM")) return "Inmaculada Mateos Martel";
+  if(a.startsWith("MAG")) return "Mª de los Ángeles García Ortiz";
+  return "";
+}
+function actualizarAvisoCuenta(selectEl, avisoEl, showPopup){
+  if(!selectEl || !avisoEl) return;
+  const idx = Number(selectEl.value);
+  const cta = cargarCuentas()[idx];
+  if(!cta || selectEl.value === ""){ avisoEl.classList.remove("visible"); avisoEl.innerHTML = ""; return; }
+  const notario = notarioPorAlias(cta.alias);
+  if(!notario){ avisoEl.classList.remove("visible"); avisoEl.innerHTML = ""; return; }
+  avisoEl.classList.add("visible");
+  avisoEl.innerHTML = `⚠️ Cuenta del Notario: <b>${notario}</b>`;
+  if(showPopup){
+    mostrarModalCuenta("Cuenta bancaria seleccionada",
+      `Cuenta: <b>${cta.alias}</b><br>Titular: <b>${notario}</b><br>IBAN: <b>${cta.iban}</b>`);
+  }
+}
+
+function refrescarCuentas(){
+  let a = cargarCuentas().map(c => ({...c, activa: c.activa !== false}));
+  a.sort((x,y) => (x.alias||"").localeCompare(y.alias||"", "es", {sensitivity:"base"}));
+  guardarCuentas(a);
+
+  const selectCuenta = document.getElementById("cuenta");
+  const selectLiq    = document.getElementById("cuentaLiquidacion");
+  const selectCustom = document.getElementById("cuentaCustom");
+  const lista        = document.getElementById("listaCuentas");
+  selectCuenta.innerHTML = "";
+  selectLiq.innerHTML    = "";
+  if(selectCustom) selectCustom.innerHTML = "";
+  lista.innerHTML        = "";
+
+  const mkPH = () => {
+    const o = new Option("— SELECCIONE CUENTA BANCARIA —", "");
+    o.disabled = true; return o;
+  };
+  selectCuenta.add(mkPH());
+  selectLiq.add(mkPH());
+  if(selectCustom) selectCustom.add(mkPH());
+
+  a.forEach((c,i) => {
+    const t = cuentaToText(c);
+    if(c.activa){
+      selectCuenta.add(new Option(t, i));
+      selectLiq.add(new Option(t, i));
+      if(selectCustom) selectCustom.add(new Option(t, i));
+    }
+    lista.add(new Option(cuentaToTextFull(c), i));
+  });
+}
+
+function guardarCuenta(){
+  const a = document.getElementById("ctaAlias").value.trim();
+  const b = document.getElementById("ctaBanco").value.trim();
+  const i = document.getElementById("ctaIban").value.trim();
+  const activa = !!document.getElementById("ctaActiva").checked;
+  if(!a||!b||!i){ showToast("⚠️ Faltan datos", "Alias, entidad e IBAN son obligatorios"); return; }
+  let arr = cargarCuentas();
+  const idx = arr.findIndex(x => x.alias.toLowerCase() === a.toLowerCase());
+  if(idx >= 0) arr[idx] = {alias:a, banco:b, iban:i, activa};
+  else arr.push({alias:a, banco:b, iban:i, activa});
+  guardarCuentas(arr); refrescarCuentas();
+  showToast("✅ Cuenta guardada", `${a} — ${b}`);
+}
+
+function borrarCuenta(){
+  const lista = document.getElementById("listaCuentas");
+  if(lista.selectedIndex < 0){ showToast("⚠️ Selecciona una cuenta", "Haz clic en la lista primero"); return; }
+  if(!confirm("¿Eliminar la cuenta seleccionada?")) return;
+  let arr = cargarCuentas();
+  arr.splice(lista.selectedIndex, 1);
+  guardarCuentas(arr); refrescarCuentas();
+  showToast("🗑 Cuenta eliminada");
+}
+
+function cargarCuentaSeleccionada(){
+  const lista = document.getElementById("listaCuentas");
+  if(lista.selectedIndex < 0) return;
+  const c = cargarCuentas()[lista.selectedIndex];
+  document.getElementById("ctaAlias").value = c.alias;
+  document.getElementById("ctaBanco").value = c.banco;
+  document.getElementById("ctaIban").value  = c.iban;
+  document.getElementById("ctaActiva").checked = c.activa !== false;
+}
+
+function exportarCuentas(){
+  const data = {version:1, exported_at:new Date().toISOString(), cuentas:cargarCuentas()};
+  const cliente = (document.getElementById("cliente")?.value || "CLIENTE").replace(/[^\w\d]/g,"_");
+  const num = (document.getElementById("num")?.value || "ESCRITURA").replace(/[^\w\d]/g,"_");
+  descargarJSON(data, `${cliente}_${num}.json`);
+  showToast("⬆ Exportado", "cuentas .json descargado");
+}
+
+function normalizarCuenta(c){
+  if(!c || typeof c !== "object") return null;
+  const alias = (c.alias??"").toString().trim();
+  const banco = (c.banco??"").toString().trim();
+  const iban  = (c.iban??"").toString().trim();
+  const activa = c.activa !== false;
+  if(!alias||!banco||!iban) return null;
+  return {alias, banco, iban, activa};
+}
+
+function importarCuentas(ev){
+  const file = ev.target.files && ev.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const parsed = JSON.parse(reader.result);
+      let raw = Array.isArray(parsed) ? parsed : (parsed?.cuentas || []);
+      if(!Array.isArray(raw)) throw new Error("Formato no válido.");
+      const limpias = raw.map(normalizarCuenta).filter(Boolean);
+      if(!limpias.length) throw new Error("Sin cuentas válidas en el archivo.");
+      const replace = confirm("Importar cuentas:\n\nAceptar = REEMPLAZAR\nCancelar = FUSIONAR (por alias)");
+      if(replace){
+        guardarCuentas(limpias);
+      } else {
+        const actuales = cargarCuentas();
+        const map = new Map();
+        actuales.forEach(c => map.set(c.alias.toLowerCase(), c));
+        limpias.forEach(c => map.set(c.alias.toLowerCase(), c));
+        guardarCuentas(Array.from(map.values()));
+      }
+      refrescarCuentas();
+      showToast("✅ Cuentas importadas", `${limpias.length} cuenta(s) procesadas`);
+    }catch(e){
+      showToast("❌ Error al importar", e.message);
+    }finally{ ev.target.value = ""; }
+  };
+  reader.onerror = () => { showToast("❌ Error leyendo archivo"); ev.target.value = ""; };
+  reader.readAsText(file, "utf-8");
+}
+
+/* ===================== PLANTILLAS ===================== */
+const TPL_KEY = "sms_plantillas_v1";
+function cargarPlantillas(){
+  try{ return JSON.parse(localStorage.getItem(TPL_KEY) || "[]"); }
+  catch(e){ return []; }
+}
+function guardarPlantillas(arr){ localStorage.setItem(TPL_KEY, JSON.stringify(arr)); }
+function normalizarPlantilla(p){
+  if(!p || typeof p !== "object") return null;
+  const codigo = (p.codigo??"").toString().trim();
+  const titulo = (p.titulo??"").toString().trim();
+  const texto  = (p.texto??"").toString().trim();
+  const activa = p.activa !== false;
+  if(!codigo||!titulo||!texto) return null;
+  return {codigo, titulo, texto, activa};
+}
+function plantillaToOptionText(p){
+  return `${p.activa === false ? "⛔" : "✅"} ${p.codigo} = ${p.titulo}`;
+}
+
+function refrescarPlantillas(){
+  let arr = cargarPlantillas().map(normalizarPlantilla).filter(Boolean);
+  arr.sort((a,b) => {
+    const an = Number(a.codigo), bn = Number(b.codigo);
+    const aIsN = !isNaN(an), bIsN = !isNaN(bn);
+    if(aIsN && bIsN) return an - bn;
+    return a.codigo.localeCompare(b.codigo, "es", {sensitivity:"base"});
+  });
+  guardarPlantillas(arr);
+
+  const lista = document.getElementById("listaPlantillas");
+  if(lista){ lista.innerHTML = ""; arr.forEach((p,i) => lista.add(new Option(plantillaToOptionText(p), i))); }
+
+  const sel = document.getElementById("tipoSMS");
+  if(sel){
+    [...sel.options].forEach(o => { if(o.getAttribute("data-custom") === "1") o.remove(); });
+    const activas = arr.filter(p => p.activa !== false);
+    if(activas.length){
+      const sep = new Option("— PERSONALIZADOS —", "");
+      sep.disabled = true; sep.setAttribute("data-custom","1");
+      sel.add(sep);
+      activas.forEach(p => {
+        const opt = new Option(`${p.codigo} = ${p.titulo}`, `CUST:${p.codigo}`);
+        opt.setAttribute("data-custom","1");
+        sel.add(opt);
+      });
+    }
+  }
+}
+
+function guardarPlantilla(){
+  const codigo = (document.getElementById("tplCodigo").value||"").trim();
+  const titulo = (document.getElementById("tplTitulo").value||"").trim();
+  const texto  = (document.getElementById("tplTexto").value||"").trim();
+  const activa = !!document.getElementById("tplActiva").checked;
+  if(!codigo||!titulo||!texto){ showToast("⚠️ Faltan datos","Código, título y texto son obligatorios"); return; }
+  let arr = cargarPlantillas().map(normalizarPlantilla).filter(Boolean);
+  const idx = arr.findIndex(x => x.codigo.toLowerCase() === codigo.toLowerCase());
+  const obj = {codigo, titulo, texto, activa};
+  if(idx >= 0) arr[idx] = obj; else arr.push(obj);
+  guardarPlantillas(arr); refrescarPlantillas();
+  showToast("✅ Plantilla guardada", `Código ${codigo}: ${titulo}`);
+}
+
+function borrarPlantilla(){
+  const lista = document.getElementById("listaPlantillas");
+  if(!lista || lista.selectedIndex < 0){ showToast("⚠️ Selecciona una plantilla"); return; }
+  if(!confirm("¿Eliminar la plantilla seleccionada?")) return;
+  let arr = cargarPlantillas().map(normalizarPlantilla).filter(Boolean);
+  arr.splice(lista.selectedIndex, 1);
+  guardarPlantillas(arr); refrescarPlantillas();
+  showToast("🗑 Plantilla eliminada");
+}
+
+function cargarPlantillaSeleccionada(){
+  const lista = document.getElementById("listaPlantillas");
+  if(!lista || lista.selectedIndex < 0) return;
+  const p = cargarPlantillas().map(normalizarPlantilla).filter(Boolean)[lista.selectedIndex];
+  if(!p) return;
+  document.getElementById("tplCodigo").value = p.codigo;
+  document.getElementById("tplTitulo").value = p.titulo;
+  document.getElementById("tplTexto").value  = p.texto;
+  document.getElementById("tplActiva").checked = p.activa !== false;
+}
+
+function exportarPlantillas(){
+  const data = {version:1, exported_at:new Date().toISOString(), plantillas:cargarPlantillas()};
+  const cliente = (document.getElementById("cliente")?.value || "CLIENTE").replace(/[^\w\d]/g,"_");
+  const num = (document.getElementById("num")?.value || "ESCRITURA").replace(/[^\w\d]/g,"_");
+  descargarJSON(data, `${cliente}_${num}.json`);
+  showToast("⬆ Exportado","plantillas .json descargado");
+}
+
+function importarPlantillas(ev){
+  const file = ev.target.files && ev.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const parsed = JSON.parse(reader.result);
+      let raw = Array.isArray(parsed) ? parsed : (parsed?.plantillas || []);
+      if(!Array.isArray(raw)) throw new Error("Formato no válido.");
+      const limpias = raw.map(normalizarPlantilla).filter(Boolean);
+      if(!limpias.length) throw new Error("Sin plantillas válidas en el archivo.");
+      const replace = confirm("Importar plantillas:\n\nAceptar = REEMPLAZAR\nCancelar = FUSIONAR (por código)");
+      if(replace){
+        guardarPlantillas(limpias);
+      } else {
+        const actuales = cargarPlantillas().map(normalizarPlantilla).filter(Boolean);
+        const map = new Map();
+        actuales.forEach(p => map.set(p.codigo.toLowerCase(), p));
+        limpias.forEach(p => map.set(p.codigo.toLowerCase(), p));
+        guardarPlantillas(Array.from(map.values()));
+      }
+      refrescarPlantillas();
+      showToast("✅ Plantillas importadas", `${limpias.length} plantilla(s) procesadas`);
+    }catch(e){
+      showToast("❌ Error al importar", e.message);
+    }finally{ ev.target.value = ""; }
+  };
+  reader.onerror = () => { showToast("❌ Error leyendo archivo"); ev.target.value = ""; };
+  reader.readAsText(file, "utf-8");
+}
+
+function obtenerTextoPlantillaPorCodigo(codigo){
+  const arr = cargarPlantillas().map(normalizarPlantilla).filter(Boolean);
+  const p = arr.find(x => (x.codigo||"").toLowerCase() === (codigo||"").toLowerCase() && x.activa !== false);
+  return p ? p.texto : "";
+}
+
+/* ===================== CONCEPTOS GUARDADOS ===================== */
+const CONCEPTOS_KEY = "sms_conceptos_v1";
+const MAX_CONCEPTOS = 20;
+
+function cargarConceptosGuardados(){
+  try{
+    const arr = JSON.parse(localStorage.getItem(CONCEPTOS_KEY) || "[]");
+    return Array.isArray(arr) ? arr.filter(Boolean) : [];
+  }catch(e){
+    return [];
+  }
+}
+
+function guardarConceptosGuardados(arr){
+  localStorage.setItem(CONCEPTOS_KEY, JSON.stringify(arr));
+}
+
+function normalizarConceptoGuardado(v){
+  return (v || "").toString().trim().replace(/\s+/g, " ").toUpperCase();
+}
+
+function recordarConcepto(valor){
+  const concepto = normalizarConceptoGuardado(valor);
+  if(!concepto) return;
+  let arr = cargarConceptosGuardados();
+  arr = arr.filter(x => normalizarConceptoGuardado(x) !== concepto);
+  arr.unshift(concepto);
+  if(arr.length > MAX_CONCEPTOS) arr = arr.slice(0, MAX_CONCEPTOS);
+  guardarConceptosGuardados(arr);
+  refrescarConceptosGuardados();
+}
+
+function refrescarConceptosGuardados(){
+  const dl = document.getElementById("conceptosGuardados");
+  const input = document.getElementById("concepto");
+  if(!dl || !input) return;
+  const actual = normalizarConceptoGuardado(input.value);
+  const conceptos = cargarConceptosGuardados();
+  dl.innerHTML = "";
+  conceptos
+    .filter(c => !actual || c.includes(actual) || actual.includes(c))
+    .forEach(c => {
+      const opt = document.createElement("option");
+      opt.value = c;
+      dl.appendChild(opt);
+    });
+}
+
+/* ===================== IMPORTE ===================== */
+function ajustarImportes(){
+  const tipo = document.getElementById("tipoImporte").value;
+  document.getElementById("bloqueImpuesto").style.display =
+    (tipo === "NOTARIA + IMPUESTOS JUNTA DE ANDALUCIA") ? "" : "none";
+  calcularTotal();
+}
+
+function normalizarNumero(v){
+  if(v === null || v === undefined) return 0;
+  let s = v.toString().trim().replace(/\s+/g,"").replace(/€/g,"").replace(/[^0-9.,-]/g,"");
+  if(!s) return 0;
+  const neg = s.startsWith("-"); if(neg) s = s.slice(1);
+  const lastComma = s.lastIndexOf(","), lastDot = s.lastIndexOf(".");
+  let decSep = null, thouSep = null;
+  if(lastComma !== -1 && lastDot !== -1){
+    decSep = (lastComma > lastDot) ? "," : ".";
+    thouSep = (decSep === ",") ? "." : ",";
+  } else if(lastComma !== -1){
+    const d = s.length - lastComma - 1;
+    if(d >= 1 && d <= 2) decSep = ","; else thouSep = ",";
+  } else if(lastDot !== -1){
+    const d = s.length - lastDot - 1;
+    if(d >= 1 && d <= 2) decSep = "."; else thouSep = ".";
+  }
+  if(thouSep) s = s.replaceAll(thouSep,"");
+  if(decSep){ s = s.replaceAll(decSep,"."); s = s.replace(/[,.](?=.*[,.])/g,""); }
+  else s = s.replace(/[.,]/g,"");
+  let n = parseFloat(s);
+  if(isNaN(n)) return 0;
+  return neg ? -n : n;
+}
+
+function formatearNumero(n){ return n.toFixed(2).replace(".",","); }
+
+function calcularTotal(){
+  const f = normalizarNumero(document.getElementById("importeFactura").value);
+  const i = normalizarNumero(document.getElementById("importeImpuesto").value);
+  const total = f + i;
+  document.getElementById("importeTotal").value = total > 0 ? formatearNumero(total) : "";
+}
+
+/* ===================== VARIABLES PLANTILLAS ===================== */
+const VARIABLES = ["FECHA","NUM","CONCEPTO","CLIENTE","IMPORTE","CUENTA"];
+function usaVariable(texto, nombre){
+  return new RegExp("\\{\\{\\s*" + nombre + "\\s*\\}\\}", "i").test(texto || "");
+}
+function resetGruposDatos(){
+  ["grpFecha","grpNum","grpConcepto","grpCliente"].forEach(id => {
+    const el = document.getElementById(id); if(el) el.style.display = "";
+  });
+}
+
+/* ===================== FORMULARIO ===================== */
+function ajustarFormulario(){
+  const t = document.getElementById("tipoSMS").value;
+  resetGruposDatos();
+  document.getElementById("bloqueImporteCustom").classList.add("hidden");
+  document.getElementById("bloqueCuentaCustom").classList.add("hidden");
+  document.getElementById("bloqueCita").classList.add("hidden");
+
+  // Tipo 7: recordatorio de cita
+  if(t === "7"){
+    document.getElementById("bloqueDatosEstandar").classList.add("hidden");
+    document.getElementById("bloqueImporte").classList.add("hidden");
+    document.getElementById("bloqueTextoLibre").classList.add("hidden");
+    document.getElementById("bloqueLiquidacion").classList.add("hidden");
+    document.getElementById("bloqueCita").classList.remove("hidden");
+    return;
+  }
+
+  // Plantilla personalizada: muestra solo los campos que use la plantilla
+  if((t||"").startsWith("CUST:")){
+    const codigo = (t||"").split(":")[1] || "";
+    const texto  = obtenerTextoPlantillaPorCodigo(codigo);
+    const usaFecha    = usaVariable(texto, "FECHA");
+    const usaNum      = usaVariable(texto, "NUM");
+    const usaConcepto = usaVariable(texto, "CONCEPTO");
+    const usaCliente  = usaVariable(texto, "CLIENTE");
+    const usaImporte  = usaVariable(texto, "IMPORTE");
+    const usaCuenta   = usaVariable(texto, "CUENTA");
+    const algunoStd   = usaFecha || usaNum || usaConcepto || usaCliente;
+
+    document.getElementById("bloqueImporte").classList.add("hidden");
+    document.getElementById("bloqueTextoLibre").classList.add("hidden");
+    document.getElementById("bloqueLiquidacion").classList.add("hidden");
+    document.getElementById("bloqueDatosEstandar").classList.toggle("hidden", !algunoStd);
+    document.getElementById("grpFecha").style.display    = usaFecha ? "" : "none";
+    document.getElementById("grpNum").style.display      = usaNum ? "" : "none";
+    document.getElementById("grpConcepto").style.display = usaConcepto ? "" : "none";
+    document.getElementById("grpCliente").style.display  = usaCliente ? "" : "none";
+    document.getElementById("bloqueImporteCustom").classList.toggle("hidden", !usaImporte);
+    document.getElementById("bloqueCuentaCustom").classList.toggle("hidden", !usaCuenta);
+    return;
+  }
+
+  // Tipo 6: oculta todo
+  if(t === "6"){
+    document.getElementById("bloqueDatosEstandar").classList.add("hidden");
+    document.getElementById("bloqueImporte").classList.add("hidden");
+    document.getElementById("bloqueTextoLibre").classList.add("hidden");
+    document.getElementById("bloqueLiquidacion").classList.add("hidden");
+    return;
+  }
+  document.getElementById("bloqueDatosEstandar").classList.toggle("hidden", t === "3");
+  document.getElementById("bloqueImporte").classList.toggle("hidden", t !== "1");
+  document.getElementById("bloqueTextoLibre").classList.toggle("hidden", t !== "3");
+  const esLiq = (t === "4" || t === "5");
+  document.getElementById("bloqueLiquidacion").classList.toggle("hidden", !esLiq);
+  document.getElementById("bloqueCuentaLiquidacion").style.display = (t === "5") ? "" : "none";
+}
+
+/* ===================== GENERAR ===================== */
+const NOTA = "Nota: Puede visitar nuestra página web en: https://notariadeecija.es/ o al e-mail: info@notariadeecija.es";
+const PRE  = "NOTARIA DE ECIJA: ";
+
+function generar(){
+  const t = document.getElementById("tipoSMS").value;
+  const salida = document.getElementById("salida");
+  let txt = "";
+
+  /* — 7: Recordatorio de cita — */
+  if(t === "7"){
+    const trat = document.getElementById("citaTrat").value;
+    const nom  = (document.getElementById("citaNombre").value||"").trim().replace(/\s+/g," ").toUpperCase();
+    const fISO = (document.getElementById("citaFecha").value||"").trim();
+    const hora = (document.getElementById("citaHora").value||"").trim();
+    const faltan = [];
+    if(!nom)  faltan.push("nombre");
+    if(!fISO) faltan.push("fecha");
+    if(!hora) faltan.push("hora");
+    if(faltan.length){ showToast("⚠️ Faltan datos","Complete: " + faltan.join(", ")); return; }
+    const [y,m,d] = fISO.split("-");
+    const fecha = `${d}/${m}/${y}`;
+    if(fISO < hoyLocal()) showToast("⚠️ Fecha pasada","La fecha de la cita es anterior a hoy");
+    const plural = trat.startsWith("Distinguidos");
+    txt = `${PRE}${trat} *${nom}*, ${plural ? "Les" : "Le"} recuerdo que ${plural ? "tienen" : "tiene"} una cita en la notaría el próximo *${fecha} a las ${hora} horas*. Saluda Atte. ${NOTA}`;
+    salida.value = txt;
+    actualizarContador();
+    mostrarPreview(txt);
+    return;
+  }
+
+  /* — 6: Aviso WhatsApp — */
+  if(t === "6"){
+    txt = `${PRE}Esta línea de WhatsApp no atiende llamadas telefónicas. Para contactar con la Notaría deberá llamar a los teléfonos 955 90 56 39 o 955 87 61 61. ${NOTA}`;
+    salida.value = txt;
+    actualizarContador();
+    mostrarPreview(txt);
+    return;
+  }
+
+  /* — CUST: Plantilla personalizada (con campos variables) — */
+  if((t||"").startsWith("CUST:")){
+    const codigo = (t||"").split(":")[1] || "";
+    let texto    = (obtenerTextoPlantillaPorCodigo(codigo)||"").trim();
+    if(!texto){ showToast("⚠️ Plantilla vacía","No se encontró el texto de la plantilla"); return; }
+
+    // Cuenta bancaria del notario ({{CUENTA}})
+    let cuentaTxt = "";
+    if(usaVariable(texto, "CUENTA")){
+      const idxVal = document.getElementById("cuentaCustom").value;
+      if(idxVal === ""){ showToast("⚠️ Selecciona una cuenta bancaria","La plantilla utiliza el campo {{CUENTA}}"); return; }
+      const ctaC = cargarCuentas()[Number(idxVal)];
+      if(!ctaC){ showToast("⚠️ Cuenta no válida","Vuelva a seleccionar la cuenta bancaria"); return; }
+      cuentaTxt = `${ctaC.banco} nº: ${ctaC.iban}`;
+    }
+
+    // Valores de los campos variables
+    const importeRaw = (document.getElementById("importeCustom").value||"").trim();
+    const importeN   = normalizarNumero(importeRaw);
+    const valores = {
+      FECHA:    (document.getElementById("fecha").value||"").trim(),
+      NUM:      (document.getElementById("num").value||"").trim(),
+      CONCEPTO: (document.getElementById("concepto").value||"").trim(),
+      CLIENTE:  (document.getElementById("cliente").value||"").trim(),
+      IMPORTE:  importeRaw ? (importeN > 0 ? formatearNumero(importeN) : importeRaw) : "",
+      CUENTA:   cuentaTxt
+    };
+
+    // Validar los campos que la plantilla utiliza
+    const faltan = VARIABLES.filter(v => usaVariable(texto, v) && !valores[v]);
+    if(faltan.length){
+      showToast("⚠️ Faltan datos","Complete: " + faltan.join(", "));
+      return;
+    }
+
+    if(usaVariable(texto, "CONCEPTO") && valores.CONCEPTO) recordarConcepto(valores.CONCEPTO.toUpperCase());
+
+    // Sustituir las variables por sus valores
+    VARIABLES.forEach(v => {
+      texto = texto.replace(new RegExp("\\{\\{\\s*" + v + "\\s*\\}\\}", "gi"), valores[v]);
+    });
+
+    const oneLine = texto.replace(/\s*\n\s*/g," ").replace(/\s{2,}/g," ").trim().toUpperCase();
+    txt = `${PRE}${oneLine} ${NOTA}`;
+    salida.value = txt;
+    actualizarContador();
+    mostrarPreview(txt);
+    return;
+  }
+
+  /* — 3: Texto libre — */
+  if(t === "3"){
+    const libre = (document.getElementById("textoLibre").value||"").trim().toUpperCase();
+    if(!libre){ showToast("⚠️ Falta el texto libre"); return; }
+    txt = `${PRE}${libre} ${NOTA}`;
+    salida.value = txt;
+    actualizarContador();
+    mostrarPreview(txt);
+    return;
+  }
+
+  /* — Datos comunes: 1, 2, 4, 5 — */
+  const f  = (document.getElementById("fecha").value||"").trim().toUpperCase();
+  const n  = (document.getElementById("num").value||"").trim().toUpperCase();
+  const c  = (document.getElementById("concepto").value||"").trim().toUpperCase();
+  const cl = (document.getElementById("cliente").value||"").trim().toUpperCase();
+  if(!f||!n||!c||!cl){ showToast("⚠️ Faltan datos","Fecha, nº escritura, concepto y cliente son obligatorios"); return; }
+  recordarConcepto(c);
+
+  /* — 4 / 5: Liquidación — */
+  if(t === "4" || t === "5"){
+    const impN = normalizarNumero(document.getElementById("importeLiquidacion").value);
+    if(!impN || impN <= 0){ showToast("⚠️ Falta el importe","Introduce el importe de liquidación"); return; }
+    const imp = formatearNumero(impN);
+
+    if(t === "4"){
+      txt = `${PRE}En relación con la escritura Num. ${n} de: ${c}, firmada por: *${cl}* el ${f}, se ha practicado liquidación de provisión de fondos a su favor por importe de: *${imp} Eu.* Procederemos a su abono a la mayor brevedad. ${NOTA}`;
+    } else {
+      const idxVal = document.getElementById("cuentaLiquidacion").value;
+      if(idxVal === ""){ showToast("⚠️ Selecciona una cuenta","Es obligatorio para el tipo 5"); return; }
+      const cta = cargarCuentas()[Number(idxVal)];
+      txt = `${PRE}En relación con la escritura Num. ${n} de: ${c}, firmada por: *${cl}* el ${f}, se ha practicado liquidación de provisión de fondos a favor de la Notaría por importe de: *${imp} Eu.* El pago lo puede realizar mediante transferencia bancaria a la cuenta del *${cta.banco} nº: ${cta.iban}* indicando el nº de protocolo *${n}*. ${NOTA}`;
+    }
+    salida.value = txt; actualizarContador(); mostrarPreview(txt); return;
+  }
+
+  /* — 1: Aviso con importe — */
+  if(t === "1"){
+    const i = (document.getElementById("importeTotal").value||"").trim().toUpperCase();
+    if(!i){ showToast("⚠️ Falta el importe total"); return; }
+    const idxVal = document.getElementById("cuenta").value;
+    if(idxVal === ""){ showToast("⚠️ Selecciona una cuenta bancaria"); return; }
+    const cta  = cargarCuentas()[Number(idxVal)];
+    const tipo = document.getElementById("tipoImporte").value;
+    txt = `${PRE}El ${f} firmo escritura Num. ${n} de: ${c}, Firmada por: *${cl}*. La Cual puede pasar a retirar. Siendo el importe de ${tipo} de: *${i} Eu.* El pago lo puede realizar mediante transferencia a la cuenta del *${cta.banco} nº: ${cta.iban}*. ${NOTA}`;
+  } else {
+    /* — 2: Aviso retirada — */
+    txt = `${PRE}El ${f} firmo escritura Num. ${n} de: ${c}, Firmada por: *${cl}*. La Cual puede pasar a retirar. ${NOTA}`;
+  }
+
+  salida.value = txt; actualizarContador(); mostrarPreview(txt);
+}
+
+/* ===================== LIMPIAR ===================== */
+function limpiar(){
+  ["fecha","num","concepto","cliente","importeFactura","importeImpuesto",
+   "importeTotal","textoLibre","importeLiquidacion","importeCustom",
+   "citaNombre","citaFecha","citaHora","waTelefono"].forEach(id => {
+    const el = document.getElementById(id); if(el) el.value = "";
+  });
+  const salida = document.getElementById("salida");
+  salida.value = "";
+  actualizarContador();
+  ocultarPreview();
+  previsualizarTelefonoWA();
+  document.getElementById("copyOk").classList.remove("visible");
+}
+
+/* ===================== COPIAR ===================== */
+function copiar(conAsteriscos){
+  const salida = document.getElementById("salida");
+  if(!salida.value){ showToast("⚠️ El SMS está vacío","Genera el SMS primero"); return; }
+  const texto = conAsteriscos ? salida.value : salida.value.replace(/\*/g,"");
+  navigator.clipboard.writeText(texto).then(()=>{
+    const ok = document.getElementById("copyOk");
+    ok.classList.add("visible");
+    setTimeout(() => ok.classList.remove("visible"), 2000);
+  }).catch(()=>{
+    // Fallback para navegadores sin permisos
+    salida.select();
+    document.execCommand("copy");
+    showToast("📋 Copiado","Texto copiado al portapapeles");
+  });
+}
+
+/* ===================== COMPARTIR (Web Share API) ===================== */
+function compartir(){
+  const salida = document.getElementById("salida");
+  if(!salida.value){
+    showToast("⚠️ El SMS está vacío","Genera el SMS primero");
+    return;
+  }
+
+  if(!navigator.share){
+    showToast("⚠️ Compartir no disponible","Tu navegador no soporta Web Share");
+    return;
+  }
+
+  const incluir = confirm("¿Desea compartir el mensaje con los asteriscos (*) de negrita?\n\nAceptar = Con *\nCancelar = Sin *");
+
+  const texto = incluir ? salida.value : salida.value.replace(/\*/g,"");
+
+  navigator.share({ text: texto });
+}
+
+/* ===================== ENVIAR POR WHATSAPP ===================== */
+const WA_MODO_KEY = "sms_wa_modo_v1";
+const WA_CONFIG = {
+  prefijoPorDefecto: "34",          // España
+  longitudNacional: 9,              // móviles/fijos españoles
+  inicioNacionalValido: /^[6789]/,  // 6/7 móviles, 8/9 fijos
+  urlWeb: "https://wa.me/",         // WhatsApp Web o app del móvil
+  urlDesktop: "whatsapp://send"     // WhatsApp Escritorio (Windows/Mac)
+};
+
+/* Devuelve { ok, numero (solo dígitos con prefijo), visible, error } */
+function normalizarTelefonoWA(valor){
+  let v = String(valor || "").trim();
+  if(!v) return { ok:true, numero:"", visible:"" };
+  const conMas = v.startsWith("+");
+  let d = v.replace(/\D/g, "");
+  if(!conMas && d.startsWith("00")) d = d.slice(2);            // 0034… → 34…
+  else if(!conMas && d.length === WA_CONFIG.longitudNacional) {
+    if(!WA_CONFIG.inicioNacionalValido.test(d))
+      return { ok:false, error:"Número español no válido (debe empezar por 6, 7, 8 o 9)" };
+    d = WA_CONFIG.prefijoPorDefecto + d;                        // 612… → 34612…
+  }
+  if(d.startsWith("34") && d.length !== 11)
+    return { ok:false, error:"Un número español con +34 debe tener 9 cifras" };
+  if(d.length < 8 || d.length > 15)
+    return { ok:false, error:"Número incompleto o demasiado largo" };
+  let visible = "+" + d;
+  if(d.startsWith("34")) visible = "+34 " + d.slice(2,5) + " " + d.slice(5,8) + " " + d.slice(8);
+  return { ok:true, numero:d, visible };
+}
+
+function previsualizarTelefonoWA(){
+  const el = document.getElementById("waNum");
+  if(!el) return;
+  const r = normalizarTelefonoWA(document.getElementById("waTelefono").value);
+  el.classList.remove("ok","err");
+  if(!r.ok){ el.textContent = "⚠ " + r.error; el.classList.add("err"); }
+  else if(r.numero){ el.textContent = "Se enviará a " + r.visible; el.classList.add("ok"); }
+  else el.textContent = "";
+}
+
+function guardarModoWA(){
+  localStorage.setItem(WA_MODO_KEY, document.getElementById("waModo").value);
+}
+
+function enviarWhatsApp(){
+  const salida = document.getElementById("salida");
+  if(!salida.value.trim()){ showToast("⚠️ El mensaje está vacío","Genera el SMS primero"); return; }
+  const r = normalizarTelefonoWA(document.getElementById("waTelefono").value);
+  if(!r.ok){
+    showToast("⚠️ Teléfono no válido", r.error);
+    document.getElementById("waTelefono").focus();
+    return;
+  }
+  const texto = encodeURIComponent(salida.value);
+  const modo  = document.getElementById("waModo").value;
+  let url;
+  if(modo === "desktop"){
+    url = WA_CONFIG.urlDesktop + "?" + (r.numero ? "phone=" + r.numero + "&" : "") + "text=" + texto;
+  } else {
+    url = WA_CONFIG.urlWeb + (r.numero || "") + "?text=" + texto;
+  }
+  if(modo === "desktop"){
+    window.location.href = url;   // abre la app instalada
+  } else {
+    window.open(url, "_blank", "noopener");
+  }
+  showToast("💬 Abriendo WhatsApp", r.numero ? "Chat con " + r.visible : "Elija el contacto en WhatsApp");
+}
+
+(function initWhatsApp(){
+  const sel = document.getElementById("waModo");
+  if(!sel) return;
+  const guardado = localStorage.getItem(WA_MODO_KEY);
+  // En móvil por defecto wa.me (abre la app); en ordenador, WhatsApp Escritorio
+  const esMovil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  sel.value = guardado || (esMovil ? "web" : "desktop");
+})();
+
+/* ===================== CONTADOR ===================== */
+function actualizarContador(){
+  const salida = document.getElementById("salida");
+  const txt    = salida.value;
+  const len    = txt.length;
+  const cc     = document.getElementById("charCount");
+  const sp     = document.getElementById("smsParts");
+
+  cc.textContent = `${len} caracteres`;
+  cc.classList.remove("over","warn");
+  if(len > 918) cc.classList.add("over");
+  else if(len > 459) cc.classList.add("warn");
+
+  if(len === 0){ sp.textContent = ""; return; }
+  // SMS GSM-7: 160 / 153 por segmento múltiple
+  const partes = len <= 160 ? 1 : Math.ceil(len / 153);
+  sp.textContent = `${partes} SMS${partes > 1 ? " (concatenado)" : ""}`;
+}
+
+/* ===================== PREVISUALIZACIÓN ===================== */
+function mostrarPreview(txt){
+  const prev = document.getElementById("smsPrev");
+  const hint = document.getElementById("prevHint");
+  // Renderiza * como negrita simulada
+  const html = txt
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/\*(.*?)\*/g,'<strong style="color:var(--accent)">$1</strong>');
+  prev.innerHTML = html;
+  prev.classList.add("visible");
+  hint.style.display = "";
+}
+function ocultarPreview(){
+  document.getElementById("smsPrev").classList.remove("visible");
+  document.getElementById("prevHint").style.display = "none";
+}
+
+/* ===================== UTILIDADES ===================== */
+function hoy(){ return new Date().toISOString().slice(0,10); }
+function hoyLocal(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function descargarJSON(data, filename){
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  a.remove(); URL.revokeObjectURL(url);
+}
+
+/* ===================== WEB SHARE DETECTION ===================== */
+(function(){
+  if(navigator.share) document.getElementById("btnCompartir").style.display = "";
+})();
+
+/* ===================== INSERCIÓN DE VARIABLES (drag & click) ===================== */
+function insertarEnTextarea(ta, texto, pos){
+  if(pos == null || pos < 0 || pos > ta.value.length){
+    pos = (ta.selectionStart != null) ? ta.selectionStart : ta.value.length;
+  }
+  const fin = (ta.selectionEnd != null && pos === ta.selectionStart) ? ta.selectionEnd : pos;
+  ta.value = ta.value.slice(0, pos) + texto + ta.value.slice(fin);
+  const caret = pos + texto.length;
+  ta.selectionStart = ta.selectionEnd = caret;
+  ta.focus();
+}
+
+function caretDesdePunto(ta, x, y){
+  try{
+    if(document.caretPositionFromPoint){
+      const r = document.caretPositionFromPoint(x, y);
+      if(r && (r.offsetNode === ta || ta.contains(r.offsetNode))) return r.offset;
+    } else if(document.caretRangeFromPoint){
+      const r = document.caretRangeFromPoint(x, y);
+      if(r) return r.startOffset;
+    }
+  }catch(e){}
+  return null;
+}
+
+function configurarChipsVariables(){
+  const ta = document.getElementById("tplTexto");
+  if(!ta) return;
+
+  document.querySelectorAll("#varToolbar .var-chip").forEach(chip => {
+    const token = "{{" + chip.dataset.var + "}}";
+    chip.addEventListener("click", () => insertarEnTextarea(ta, token));
+    chip.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("text/plain", token);
+      e.dataTransfer.effectAllowed = "copy";
+      chip.classList.add("dragging");
+    });
+    chip.addEventListener("dragend", () => chip.classList.remove("dragging"));
+  });
+
+  ta.addEventListener("dragover", e => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    ta.classList.add("drop-target");
+  });
+  ta.addEventListener("dragleave", () => ta.classList.remove("drop-target"));
+  ta.addEventListener("drop", e => {
+    e.preventDefault();
+    ta.classList.remove("drop-target");
+    const token = e.dataTransfer.getData("text/plain") || "";
+    if(!token) return;
+    insertarEnTextarea(ta, token, caretDesdePunto(ta, e.clientX, e.clientY));
+  });
+}
+
+/* ===================== INIT ===================== */
+(function(){
+  // Tema
+  document.documentElement.setAttribute("data-theme", localStorage.getItem(THEME_KEY) || "light");
+
+  // Precargar cuentas si no hay ninguna
+  const existing = cargarCuentas();
+  if(existing.length === 0){
+    guardarCuentas([
+      {alias:"IMM", banco:"Banco Santander", iban:"ES80.0049.0074.1527.1287.0521", activa:true},
+      {alias:"MAG", banco:"Banco Santander", iban:"ES87.0049.0074.1824.1287.0491", activa:true}
+    ]);
+  }
+
+  refrescarCuentas();
+  refrescarPlantillas();
+  ajustarFormulario();
+  ajustarImportes();
+
+  // Avisos de cuenta
+  const avisoCuenta = document.getElementById("avisoCuenta");
+  const avisoCuentaLiq = document.getElementById("avisoCuentaLiq");
+  const avisoCuentaCustom = document.getElementById("avisoCuentaCustom");
+  const selectCuenta = document.getElementById("cuenta");
+  const selectLiq    = document.getElementById("cuentaLiquidacion");
+  const selectCustom = document.getElementById("cuentaCustom");
+
+  selectCuenta.addEventListener("change", () => actualizarAvisoCuenta(selectCuenta, avisoCuenta, true));
+  selectLiq.addEventListener("change",    () => actualizarAvisoCuenta(selectLiq,    avisoCuentaLiq, true));
+  selectCustom.addEventListener("change", () => actualizarAvisoCuenta(selectCustom, avisoCuentaCustom, true));
+
+  setTimeout(() => {
+    actualizarAvisoCuenta(selectCuenta, avisoCuenta, false);
+    actualizarAvisoCuenta(selectLiq,    avisoCuentaLiq, false);
+    actualizarAvisoCuenta(selectCustom, avisoCuentaCustom, false);
+  }, 0);
+
+  const inputConcepto = document.getElementById("concepto");
+  if(inputConcepto){
+    inputConcepto.addEventListener("focus", refrescarConceptosGuardados);
+    inputConcepto.addEventListener("input", refrescarConceptosGuardados);
+    inputConcepto.addEventListener("blur", function(){ recordarConcepto(this.value); });
+  }
+  refrescarConceptosGuardados();
+
+  // Chips de campos variables (editor de plantillas)
+  configurarChipsVariables();
+
+  // Contador inicial
+  actualizarContador();
+})();
+</script>
+</body>
+</html>

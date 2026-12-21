@@ -1,0 +1,22 @@
+# Generador SMS · Notaría de Écija
+
+Generador de mensajes SMS / WhatsApp para clientes de la Notaría de Écija (avisos de firma, provisiones de fondos, copias, plantillas personalizadas con variables `{{FECHA}}`, `{{NUM}}`, `{{CONCEPTO}}`, `{{CLIENTE}}`, `{{IMPORTE}}`, `{{CUENTA}}`).
+
+- **Aplicación web:** https://appsms-notaria-ecija.netlify.app/
+- **Archivo único:** `index.html` (HTML/JS sin dependencias de instalación).
+- **Datos:** las cuentas bancarias y las plantillas se guardan solo en el navegador (localStorage). Se pueden exportar e importar en `.json` desde la propia aplicación. No se sube nada a internet.
+
+## Instalación en un equipo
+
+1. Descarga `instalador/Instalar Generador SMS.cmd` y ejecútalo (doble clic).
+2. Crea el acceso directo **Generador SMS Notaria**, con su icono, en el Escritorio y en *Inicio › Notaria de Ecija*. Abre la aplicación en su propia ventana de Chrome/Edge.
+3. La primera vez en cada equipo, importa las cuentas y plantillas con **Importar .json** (los datos del navegador no viajan solos entre equipos).
+
+No instala programas ni necesita permisos de administrador. Para quitarlo: `Desinstalar Generador SMS.cmd`.
+
+## Versiones
+
+| Versión | Cambios |
+|---|---|
+| PJLR · V21/12.0 | Botón **Enviar por WhatsApp**: abre el chat del cliente (WhatsApp Escritorio o wa.me) con el texto ya escrito; normaliza el móvil y añade +34 si falta. |
+| PJLR · V18/11.0 | Primera publicación en GitHub y Netlify, con instalador de acceso directo. |
