@@ -563,7 +563,7 @@ textarea.drop-target{
       </div>
     </div>
     <div class="header-actions">
-      <span class="version-badge">PJLR · V21/12.0</span>
+      <span class="version-badge">PJLR · V22/12.0</span>
       <button class="btn btn-icon" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
     </div>
   </div>
@@ -592,6 +592,7 @@ textarea.drop-target{
             <option value="5">5 — Liquidación provisión de fondos (a favor de la Notaría)</option>
             <option value="6">6 — Aviso llamadas por WhatsApp</option>
             <option value="7">7 — Recordatorio de cita</option>
+            <option value="8">8 — Solicitud de provisión de fondos</option>
           </select>
         </div>
 
@@ -599,11 +600,11 @@ textarea.drop-target{
         <div id="bloqueDatosEstandar">
           <div class="form-row">
             <div class="form-group" id="grpFecha">
-              <label class="field-label">Fecha de firma</label>
+              <label class="field-label" id="lblFecha">Fecha de firma</label>
               <input id="fecha" placeholder="01/02/2026">
             </div>
             <div class="form-group" id="grpNum">
-              <label class="field-label">Nº escritura / protocolo / factura</label>
+              <label class="field-label" id="lblNum">Nº escritura / protocolo / factura</label>
               <input id="num" placeholder="AI/1000">
             </div>
           </div>
@@ -693,6 +694,23 @@ textarea.drop-target{
           <div class="helper">
             • <b>Tipo 4:</b> devolución a favor del cliente (sin mostrar cuenta bancaria).<br>
             • <b>Tipo 5:</b> ingreso a favor de la Notaría (mostrando la cuenta seleccionada).
+          </div>
+        </div>
+
+        <!-- BLOQUE SOLICITUD DE PROVISIÓN (tipo 8) -->
+        <div id="bloqueProvision" class="hidden">
+          <div class="form-group">
+            <label class="field-label">Importe de la provisión solicitada (€)</label>
+            <input id="importeProvision" placeholder="0,00">
+          </div>
+          <div class="form-group">
+            <label class="field-label">Cuenta bancaria para el ingreso</label>
+            <select id="cuentaProvision" class="cuenta-roja"></select>
+            <div id="avisoCuentaProv" class="aviso-cuenta"></div>
+          </div>
+          <div class="helper">
+            • <b>Sin nº de escritura:</b> se entiende pendiente de firma; la fecha, si se indica, sale como fecha prevista.<br>
+            • <b>Con nº de escritura:</b> se entiende ya firmada y se pide indicar el nº de protocolo en la transferencia.
           </div>
         </div>
 
@@ -874,7 +892,7 @@ textarea.drop-target{
       <div class="form-row" style="margin-bottom:12px">
         <div class="form-group" style="margin:0">
           <label class="field-label">Código</label>
-          <input id="tplCodigo" placeholder="Ej.: 8">
+          <input id="tplCodigo" placeholder="Ej.: 9">
         </div>
         <div class="form-group" style="margin:0">
           <label class="field-label">Título</label>
@@ -904,7 +922,7 @@ textarea.drop-target{
           • Se generará como: <b>NOTARIA DE ECIJA: [SU TEXTO] Nota: …</b><br>
           • Los campos variables se escriben como <b>{{FECHA}}</b>, <b>{{NUM}}</b>, <b>{{CONCEPTO}}</b>, <b>{{CLIENTE}}</b>, <b>{{IMPORTE}}</b>, <b>{{CUENTA}}</b> y se sustituyen al generar el SMS. Envuélvalos en asteriscos (<b>*{{CLIENTE}}*</b>) para que salgan en negrita.<br>
           • <b>{{CUENTA}}</b> inserta la entidad y el IBAN de la cuenta del notario que seleccione al generar el SMS (Inmaculada Mateos Martel o Mª de los Ángeles García Ortiz).<br>
-          • Recomendación: use códigos a partir del 8 para no solapar con los tipos predefinidos.
+          • Recomendación: use códigos a partir del 9 para no solapar con los tipos predefinidos.
         </div>
       </div>
 
@@ -1029,8 +1047,10 @@ function refrescarCuentas(){
   const selectCuenta = document.getElementById("cuenta");
   const selectLiq    = document.getElementById("cuentaLiquidacion");
   const selectCustom = document.getElementById("cuentaCustom");
+  const selectProv   = document.getElementById("cuentaProvision");
   const lista        = document.getElementById("listaCuentas");
   selectCuenta.innerHTML = "";
+  selectProv.innerHTML   = "";
   selectLiq.innerHTML    = "";
   if(selectCustom) selectCustom.innerHTML = "";
   lista.innerHTML        = "";
@@ -1041,6 +1061,7 @@ function refrescarCuentas(){
   };
   selectCuenta.add(mkPH());
   selectLiq.add(mkPH());
+  selectProv.add(mkPH());
   if(selectCustom) selectCustom.add(mkPH());
 
   a.forEach((c,i) => {
@@ -1048,6 +1069,7 @@ function refrescarCuentas(){
     if(c.activa){
       selectCuenta.add(new Option(t, i));
       selectLiq.add(new Option(t, i));
+      selectProv.add(new Option(t, i));
       if(selectCustom) selectCustom.add(new Option(t, i));
     }
     lista.add(new Option(cuentaToTextFull(c), i));
@@ -1366,6 +1388,8 @@ function resetGruposDatos(){
   ["grpFecha","grpNum","grpConcepto","grpCliente"].forEach(id => {
     const el = document.getElementById(id); if(el) el.style.display = "";
   });
+  document.getElementById("lblFecha").textContent = "Fecha de firma";
+  document.getElementById("lblNum").textContent   = "Nº escritura / protocolo / factura";
 }
 
 /* ===================== FORMULARIO ===================== */
@@ -1375,6 +1399,19 @@ function ajustarFormulario(){
   document.getElementById("bloqueImporteCustom").classList.add("hidden");
   document.getElementById("bloqueCuentaCustom").classList.add("hidden");
   document.getElementById("bloqueCita").classList.add("hidden");
+  document.getElementById("bloqueProvision").classList.add("hidden");
+
+  // Tipo 8: solicitud de provisión de fondos (fecha y nº opcionales)
+  if(t === "8"){
+    document.getElementById("bloqueDatosEstandar").classList.remove("hidden");
+    document.getElementById("bloqueImporte").classList.add("hidden");
+    document.getElementById("bloqueTextoLibre").classList.add("hidden");
+    document.getElementById("bloqueLiquidacion").classList.add("hidden");
+    document.getElementById("bloqueProvision").classList.remove("hidden");
+    document.getElementById("lblFecha").textContent = "Fecha de firma (opcional)";
+    document.getElementById("lblNum").textContent   = "Nº escritura / protocolo (opcional)";
+    return;
+  }
 
   // Tipo 7: recordatorio de cita
   if(t === "7"){
@@ -1452,6 +1489,32 @@ function generar(){
     if(fISO < hoyLocal()) showToast("⚠️ Fecha pasada","La fecha de la cita es anterior a hoy");
     const plural = trat.startsWith("Distinguidos");
     txt = `${PRE}${trat} *${nom}*, ${plural ? "Les" : "Le"} recuerdo que ${plural ? "tienen" : "tiene"} una cita en la notaría el próximo *${fecha} a las ${hora} horas*. Saluda Atte. ${NOTA}`;
+    salida.value = txt;
+    actualizarContador();
+    mostrarPreview(txt);
+    return;
+  }
+
+  /* — 8: Solicitud de provisión de fondos — */
+  if(t === "8"){
+    const val  = id => (document.getElementById(id).value||"").trim().toUpperCase();
+    const f = val("fecha"), n = val("num"), c = val("concepto"), cl = val("cliente");
+    const impN = normalizarNumero(document.getElementById("importeProvision").value);
+    const idxVal = document.getElementById("cuentaProvision").value;
+    const cta = idxVal === "" ? null : cargarCuentas()[Number(idxVal)];
+    const faltan = [];
+    if(!c)  faltan.push("concepto");
+    if(!cl) faltan.push("cliente");
+    if(!(impN > 0)) faltan.push("importe");
+    if(!cta) faltan.push("cuenta bancaria");
+    if(faltan.length){ showToast("⚠️ Faltan datos","Complete: " + faltan.join(", ")); return; }
+    recordarConcepto(c);
+    // Con nº de escritura: ya firmada. Sin nº: pendiente de firma.
+    const escritura = n
+      ? `la escritura Num. ${n} de: ${c}, firmada por: *${cl}*${f ? ` el ${f}` : ""}`
+      : `la escritura de: ${c}, a nombre de: *${cl}*${f ? `, con firma prevista el ${f}` : ""}`;
+    const referencia = n ? `el nº de protocolo *${n}*` : `el nombre *${cl}*`;
+    txt = `${PRE}En relación con ${escritura}, le solicitamos el ingreso de una provisión de fondos por importe de: *${formatearNumero(impN)} Eu.* El pago lo puede realizar mediante transferencia bancaria a la cuenta del *${cta.banco} nº: ${cta.iban}* indicando ${referencia}. ${NOTA}`;
     salida.value = txt;
     actualizarContador();
     mostrarPreview(txt);
@@ -1573,7 +1636,7 @@ function generar(){
 /* ===================== LIMPIAR ===================== */
 function limpiar(){
   ["fecha","num","concepto","cliente","importeFactura","importeImpuesto",
-   "importeTotal","textoLibre","importeLiquidacion","importeCustom",
+   "importeTotal","textoLibre","importeLiquidacion","importeCustom","importeProvision",
    "citaNombre","citaFecha","citaHora","waTelefono"].forEach(id => {
     const el = document.getElementById(id); if(el) el.value = "";
   });
@@ -1838,7 +1901,10 @@ function configurarChipsVariables(){
   const selectCuenta = document.getElementById("cuenta");
   const selectLiq    = document.getElementById("cuentaLiquidacion");
   const selectCustom = document.getElementById("cuentaCustom");
+  const selectProv   = document.getElementById("cuentaProvision");
+  const avisoCuentaProv = document.getElementById("avisoCuentaProv");
 
+  selectProv.addEventListener("change", () => actualizarAvisoCuenta(selectProv, avisoCuentaProv, true));
   selectCuenta.addEventListener("change", () => actualizarAvisoCuenta(selectCuenta, avisoCuenta, true));
   selectLiq.addEventListener("change",    () => actualizarAvisoCuenta(selectLiq,    avisoCuentaLiq, true));
   selectCustom.addEventListener("change", () => actualizarAvisoCuenta(selectCustom, avisoCuentaCustom, true));
@@ -1847,6 +1913,7 @@ function configurarChipsVariables(){
     actualizarAvisoCuenta(selectCuenta, avisoCuenta, false);
     actualizarAvisoCuenta(selectLiq,    avisoCuentaLiq, false);
     actualizarAvisoCuenta(selectCustom, avisoCuentaCustom, false);
+    actualizarAvisoCuenta(selectProv,   avisoCuentaProv, false);
   }, 0);
 
   const inputConcepto = document.getElementById("concepto");
