@@ -18,6 +18,7 @@ No instala programas ni necesita permisos de administrador. Para quitarlo: `Desi
 
 | Versión | Cambios |
 |---|---|
+| PJLR · V29/12.1 | Nuevo tipo **9 — Reclamación de factura/s pendiente/s**: una o varias facturas con nº, fecha opcional e importe, total automático y cuenta bancaria. |
 | PJLR · V29/12.0 | Corregido el total del tipo 1: con solo **NOTARÍA** ya no se suma el impuesto de la Junta que hubiera quedado escrito. |
 | PJLR · V23/12.0 | **Varios avisos en un mismo SMS**: botón *Añadir otro aviso al mismo SMS*; los avisos comparten escritura y cliente, y el encabezado y la nota final salen una sola vez. |
 | PJLR · V22/12.0 | Nuevo tipo **8 — Solicitud de provisión de fondos**, con importe y cuenta bancaria; nº de escritura y fecha opcionales para poder pedirla antes de la firma. |

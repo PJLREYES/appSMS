@@ -468,6 +468,9 @@ select[size] option:checked{ background:var(--accentBg); color:var(--accent); }
 
 /* ─── HIDDEN ─── */
 .hidden{ display:none !important; }
+.fila-factura{ display:grid; grid-template-columns:1.2fr 1fr 1fr auto; gap:8px; align-items:center; margin-bottom:8px; }
+.fila-factura input{ min-width:0; }
+@media(max-width:480px){ .fila-factura{ grid-template-columns:1fr 1fr; padding-bottom:8px; border-bottom:1px solid var(--border); } }
 
 /* ─── SECTION SPACING ─── */
 .section-gap{ margin-top:18px; }
@@ -568,7 +571,7 @@ textarea.drop-target{
       </div>
     </div>
     <div class="header-actions">
-      <span class="version-badge">PJLR · V29/12.0</span>
+      <span class="version-badge">PJLR · V29/12.1</span>
       <button class="btn btn-icon" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
     </div>
   </div>
@@ -598,6 +601,7 @@ textarea.drop-target{
             <option value="6">6 — Aviso llamadas por WhatsApp</option>
             <option value="7">7 — Recordatorio de cita</option>
             <option value="8">8 — Solicitud de provisión de fondos</option>
+            <option value="9">9 — Reclamación de factura/s pendiente/s</option>
           </select>
           <div id="avisosExtra"></div>
           <button type="button" class="btn btn-sm" id="btnAnadirAviso" style="margin-top:8px" onclick="anadirAviso()">
@@ -721,6 +725,27 @@ textarea.drop-target{
           <div class="helper">
             • <b>Sin nº de escritura:</b> se entiende pendiente de firma; la fecha, si se indica, sale como fecha prevista.<br>
             • <b>Con nº de escritura:</b> se entiende ya firmada y se pide indicar el nº de protocolo en la transferencia.
+          </div>
+        </div>
+
+        <!-- BLOQUE RECLAMACIÓN DE FACTURAS (tipo 9) -->
+        <div id="bloqueFacturas" class="hidden">
+          <div class="form-group">
+            <label class="field-label">Facturas pendientes</label>
+            <div id="listaFacturas"></div>
+            <button type="button" class="btn btn-sm" onclick="anadirFactura(true)">
+              <span>➕</span> Añadir otra factura
+            </button>
+            <div class="helper">La fecha es opcional. Las filas vacías no se tienen en cuenta.</div>
+          </div>
+          <div class="form-group">
+            <label class="field-label">Total pendiente (€)</label>
+            <input id="totalFacturas" readonly placeholder="0,00">
+          </div>
+          <div class="form-group">
+            <label class="field-label">Cuenta bancaria para el ingreso</label>
+            <select id="cuentaFacturas" class="cuenta-roja"></select>
+            <div id="avisoCuentaFac" class="aviso-cuenta"></div>
           </div>
         </div>
 
@@ -902,7 +927,7 @@ textarea.drop-target{
       <div class="form-row" style="margin-bottom:12px">
         <div class="form-group" style="margin:0">
           <label class="field-label">Código</label>
-          <input id="tplCodigo" placeholder="Ej.: 9">
+          <input id="tplCodigo" placeholder="Ej.: 10">
         </div>
         <div class="form-group" style="margin:0">
           <label class="field-label">Título</label>
@@ -932,7 +957,7 @@ textarea.drop-target{
           • Se generará como: <b>NOTARIA DE ECIJA: [SU TEXTO] Nota: …</b><br>
           • Los campos variables se escriben como <b>{{FECHA}}</b>, <b>{{NUM}}</b>, <b>{{CONCEPTO}}</b>, <b>{{CLIENTE}}</b>, <b>{{IMPORTE}}</b>, <b>{{CUENTA}}</b> y se sustituyen al generar el SMS. Envuélvalos en asteriscos (<b>*{{CLIENTE}}*</b>) para que salgan en negrita.<br>
           • <b>{{CUENTA}}</b> inserta la entidad y el IBAN de la cuenta del notario que seleccione al generar el SMS (Inmaculada Mateos Martel o Mª de los Ángeles García Ortiz).<br>
-          • Recomendación: use códigos a partir del 9 para no solapar con los tipos predefinidos.
+          • Recomendación: use códigos a partir del 10 para no solapar con los tipos predefinidos.
         </div>
       </div>
 
@@ -1058,7 +1083,9 @@ function refrescarCuentas(){
   const selectLiq    = document.getElementById("cuentaLiquidacion");
   const selectCustom = document.getElementById("cuentaCustom");
   const selectProv   = document.getElementById("cuentaProvision");
+  const selectFac    = document.getElementById("cuentaFacturas");
   const lista        = document.getElementById("listaCuentas");
+  selectFac.innerHTML    = "";
   selectCuenta.innerHTML = "";
   selectProv.innerHTML   = "";
   selectLiq.innerHTML    = "";
@@ -1072,6 +1099,7 @@ function refrescarCuentas(){
   selectCuenta.add(mkPH());
   selectLiq.add(mkPH());
   selectProv.add(mkPH());
+  selectFac.add(mkPH());
   if(selectCustom) selectCustom.add(mkPH());
 
   a.forEach((c,i) => {
@@ -1080,6 +1108,7 @@ function refrescarCuentas(){
       selectCuenta.add(new Option(t, i));
       selectLiq.add(new Option(t, i));
       selectProv.add(new Option(t, i));
+      selectFac.add(new Option(t, i));
       if(selectCustom) selectCustom.add(new Option(t, i));
     }
     lista.add(new Option(cuentaToTextFull(c), i));
@@ -1392,6 +1421,41 @@ function calcularTotal(){
   document.getElementById("importeTotal").value = total > 0 ? formatearNumero(total) : "";
 }
 
+/* ===================== FACTURAS PENDIENTES (tipo 9) ===================== */
+function anadirFactura(enfocar){
+  const fila = document.createElement("div");
+  fila.className = "fila-factura";
+  fila.innerHTML = '<input class="fac-num" placeholder="Nº factura" aria-label="Nº de factura">'
+    + '<input class="fac-fecha" placeholder="Fecha" aria-label="Fecha de la factura (opcional)">'
+    + '<input class="fac-importe" placeholder="Importe €" aria-label="Importe de la factura">'
+    + '<button type="button" class="btn btn-icon" title="Quitar esta factura" aria-label="Quitar esta factura">✕</button>';
+  fila.querySelector(".fac-importe").addEventListener("input", calcularTotalFacturas);
+  fila.querySelector("button").addEventListener("click", () => {
+    fila.remove();
+    if(!document.querySelector(".fila-factura")) anadirFactura();
+    calcularTotalFacturas();
+  });
+  document.getElementById("listaFacturas").appendChild(fila);
+  if(enfocar) fila.querySelector(".fac-num").focus();
+}
+
+/* Facturas escritas; las filas vacías se descartan */
+function leerFacturas(){
+  return [...document.querySelectorAll(".fila-factura")].map(fila => {
+    const v = c => fila.querySelector(c).value.trim().toUpperCase();
+    return {num:v(".fac-num"), fecha:v(".fac-fecha"), importeTxt:v(".fac-importe"), importe:normalizarNumero(v(".fac-importe"))};
+  }).filter(x => x.num || x.fecha || x.importeTxt);
+}
+function sumarFacturas(facturas){ return facturas.reduce((s, x) => s + x.importe, 0); }
+function calcularTotalFacturas(){
+  const total = sumarFacturas(leerFacturas());
+  document.getElementById("totalFacturas").value = total > 0 ? formatearNumero(total) : "";
+}
+/* ["A","B","C"] → "A, B y C" */
+function enumerar(arr){
+  return arr.length < 2 ? arr.join("") : arr.slice(0,-1).join(", ") + " y " + arr[arr.length-1];
+}
+
 /* ===================== VARIABLES PLANTILLAS ===================== */
 const VARIABLES = ["FECHA","NUM","CONCEPTO","CLIENTE","IMPORTE","CUENTA"];
 function usaVariable(texto, nombre){
@@ -1485,13 +1549,13 @@ function ajustarFormulario(){
   const usa    = v => textos.some(x => usaVariable(x, v));
   const ver    = (id, visible) => document.getElementById(id).classList.toggle("hidden", !visible);
 
-  // Datos de escritura y cliente: todos en los tipos 1, 2, 4, 5 y 8; en las plantillas, solo los que usen
+  // Datos de escritura y cliente: todos en los tipos 1, 2, 4, 5 y 8; en el 9, solo el cliente; en las plantillas, solo los que usen
   const obligatorios = hay("1","2","4","5");
   const estandar     = obligatorios || hay("8");
   const grupos = {FECHA:"grpFecha", NUM:"grpNum", CONCEPTO:"grpConcepto", CLIENTE:"grpCliente"};
   let alguno = false;
   Object.entries(grupos).forEach(([v, id]) => {
-    const visible = estandar || usa(v);
+    const visible = estandar || usa(v) || (v === "CLIENTE" && hay("9"));
     alguno = alguno || visible;
     document.getElementById(id).style.display = visible ? "" : "none";
   });
@@ -1510,6 +1574,7 @@ function ajustarFormulario(){
   ver("bloqueLiquidacion",   hay("4","5"));
   document.getElementById("bloqueCuentaLiquidacion").style.display = hay("5") ? "" : "none";
   ver("bloqueProvision",     hay("8"));
+  ver("bloqueFacturas",      hay("9"));
   ver("bloqueImporte",       hay("1"));
 }
 
@@ -1587,6 +1652,30 @@ function redactarAviso(t, ctx){
   if(t === "3"){
     const libre = may("textoLibre");
     return libre ? {texto: libre} : err("⚠️ Falta el texto libre");
+  }
+
+  /* — 9: Reclamación de factura/s pendiente/s — */
+  if(t === "9"){
+    const cl  = may("cliente");
+    const fs  = leerFacturas();
+    const cta = cuentaDe("cuentaFacturas");
+    const faltan = [];
+    if(!cl) faltan.push("cliente");
+    if(!fs.length || fs.some(x => !x.num)) faltan.push("nº de factura");
+    if(!fs.length || fs.some(x => !(x.importe > 0))) faltan.push("importe de cada factura");
+    if(!cta) faltan.push("cuenta bancaria");
+    if(faltan.length) return err("⚠️ Faltan datos","Complete: " + faltan.join(", "));
+    if(new Set(fs.map(x => x.num)).size < fs.length) return err("⚠️ Factura repetida","Hay dos filas con el mismo nº de factura");
+
+    const una    = fs.length === 1;
+    const inicio = ctx.primero ? "Le recordamos" : "Asimismo, le recordamos";
+    const total  = formatearNumero(sumarFacturas(fs));
+    const datos  = x => `Num. *${x.num}*${x.fecha ? ` de fecha ${x.fecha}` : ""}`;
+    const deuda  = una
+      ? `consta pendiente de pago la factura ${datos(fs[0])}, por importe de: *${total} Eu.*`
+      : `constan pendientes de pago las facturas ${enumerar(fs.map(x => `${datos(x)} (${formatearNumero(x.importe)} Eu.)`))}, por un importe total de: *${total} Eu.*`;
+    return {cuenta:cta,
+      texto:`${inicio} que, a nombre de: *${cl}*, ${deuda} El pago lo puede realizar mediante transferencia bancaria a la cuenta del *${cta.banco} nº: ${cta.iban}* indicando ${una ? "el nº de factura" : "los nº de factura"} *${enumerar(fs.map(x => x.num))}*. Si ya ha realizado el pago, le rogamos que no tenga en cuenta este mensaje.`};
   }
 
   /* — Datos de la escritura: 1, 2, 4, 5 y 8 — */
@@ -1686,6 +1775,9 @@ function limpiar(){
     const el = document.getElementById(id); if(el) el.value = "";
   });
   document.getElementById("avisosExtra").innerHTML = "";
+  document.getElementById("listaFacturas").innerHTML = "";
+  anadirFactura();
+  calcularTotalFacturas();
   ajustarFormulario();
   const salida = document.getElementById("salida");
   salida.value = "";
@@ -1936,6 +2028,7 @@ function configurarChipsVariables(){
     ]);
   }
 
+  anadirFactura();
   refrescarCuentas();
   refrescarPlantillas();
   ajustarFormulario();
@@ -1951,6 +2044,10 @@ function configurarChipsVariables(){
   const selectProv   = document.getElementById("cuentaProvision");
   const avisoCuentaProv = document.getElementById("avisoCuentaProv");
 
+  const selectFac    = document.getElementById("cuentaFacturas");
+  const avisoCuentaFac = document.getElementById("avisoCuentaFac");
+
+  selectFac.addEventListener("change", () => actualizarAvisoCuenta(selectFac, avisoCuentaFac, true));
   selectProv.addEventListener("change", () => actualizarAvisoCuenta(selectProv, avisoCuentaProv, true));
   selectCuenta.addEventListener("change", () => actualizarAvisoCuenta(selectCuenta, avisoCuenta, true));
   selectLiq.addEventListener("change",    () => actualizarAvisoCuenta(selectLiq,    avisoCuentaLiq, true));
@@ -1961,6 +2058,7 @@ function configurarChipsVariables(){
     actualizarAvisoCuenta(selectLiq,    avisoCuentaLiq, false);
     actualizarAvisoCuenta(selectCustom, avisoCuentaCustom, false);
     actualizarAvisoCuenta(selectProv,   avisoCuentaProv, false);
+    actualizarAvisoCuenta(selectFac,    avisoCuentaFac, false);
   }, 0);
 
   const inputConcepto = document.getElementById("concepto");
