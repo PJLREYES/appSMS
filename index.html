@@ -568,7 +568,7 @@ textarea.drop-target{
       </div>
     </div>
     <div class="header-actions">
-      <span class="version-badge">PJLR · V23/12.0</span>
+      <span class="version-badge">PJLR · V29/12.0</span>
       <button class="btn btn-icon" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
     </div>
   </div>
@@ -1385,7 +1385,9 @@ function formatearNumero(n){ return n.toFixed(2).replace(".",","); }
 
 function calcularTotal(){
   const f = normalizarNumero(document.getElementById("importeFactura").value);
-  const i = normalizarNumero(document.getElementById("importeImpuesto").value);
+  // El impuesto solo suma si el tipo de importe lo incluye (si no, su casilla está oculta)
+  const conImpuesto = document.getElementById("tipoImporte").value === "NOTARIA + IMPUESTOS JUNTA DE ANDALUCIA";
+  const i = conImpuesto ? normalizarNumero(document.getElementById("importeImpuesto").value) : 0;
   const total = f + i;
   document.getElementById("importeTotal").value = total > 0 ? formatearNumero(total) : "";
 }
