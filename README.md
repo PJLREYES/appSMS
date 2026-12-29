@@ -18,6 +18,7 @@ No instala programas ni necesita permisos de administrador. Para quitarlo: `Desi
 
 | Versión | Cambios |
 |---|---|
+| PJLR · V29/12.0 | Corregido el total del tipo 1: con solo **NOTARÍA** ya no se suma el impuesto de la Junta que hubiera quedado escrito. |
 | PJLR · V23/12.0 | **Varios avisos en un mismo SMS**: botón *Añadir otro aviso al mismo SMS*; los avisos comparten escritura y cliente, y el encabezado y la nota final salen una sola vez. |
 | PJLR · V22/12.0 | Nuevo tipo **8 — Solicitud de provisión de fondos**, con importe y cuenta bancaria; nº de escritura y fecha opcionales para poder pedirla antes de la firma. |
 | PJLR · V21/12.0 | Botón **Enviar por WhatsApp**: abre el chat del cliente (WhatsApp Escritorio o wa.me) con el texto ya escrito; normaliza el móvil y añade +34 si falta. |
