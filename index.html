@@ -461,6 +461,11 @@ select[size] option:checked{ background:var(--accentBg); color:var(--accent); }
 }
 .modal-box button:hover{ background:var(--accent2); }
 
+/* ─── VARIOS AVISOS EN UN MISMO SMS ─── */
+.aviso-extra{ display:flex; gap:8px; align-items:center; margin-top:8px; }
+.aviso-extra .aviso-mas{ color:var(--accent); font-weight:700; flex-shrink:0; }
+.aviso-extra select{ flex:1 1 auto; min-width:0; width:auto; }
+
 /* ─── HIDDEN ─── */
 .hidden{ display:none !important; }
 
@@ -563,7 +568,7 @@ textarea.drop-target{
       </div>
     </div>
     <div class="header-actions">
-      <span class="version-badge">PJLR · V22/12.0</span>
+      <span class="version-badge">PJLR · V23/12.0</span>
       <button class="btn btn-icon" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
     </div>
   </div>
@@ -594,6 +599,11 @@ textarea.drop-target{
             <option value="7">7 — Recordatorio de cita</option>
             <option value="8">8 — Solicitud de provisión de fondos</option>
           </select>
+          <div id="avisosExtra"></div>
+          <button type="button" class="btn btn-sm" id="btnAnadirAviso" style="margin-top:8px" onclick="anadirAviso()">
+            <span>➕</span> Añadir otro aviso al mismo SMS
+          </button>
+          <div id="avisosExtraHelp" class="helper hidden">Los avisos saldrán juntos en un solo mensaje, en este orden, y comparten los datos de escritura y cliente.</div>
         </div>
 
         <!-- BLOQUE DATOS ESTÁNDAR -->
@@ -1206,6 +1216,7 @@ function refrescarPlantillas(){
         sel.add(opt);
       });
     }
+    refrescarAvisosExtra();
   }
 }
 
@@ -1392,245 +1403,277 @@ function resetGruposDatos(){
   document.getElementById("lblNum").textContent   = "Nº escritura / protocolo / factura";
 }
 
+/* ===================== VARIOS AVISOS EN UN MISMO SMS ===================== */
+// Tipos que no pueden ir juntos: el 1 ya incluye la retirada (2); 4 y 5 son liquidaciones opuestas
+const TIPOS_INCOMPATIBLES = [["1","2"],["4","5"]];
+
+function selectsExtra(){ return [...document.querySelectorAll("#avisosExtra select")]; }
+
+/* Tipos elegidos, en el orden en que saldrán en el mensaje */
+function tiposSeleccionados(){
+  return [document.getElementById("tipoSMS"), ...selectsExtra()].map(s => s.value).filter(Boolean);
+}
+function textoPlantillaDeTipo(t){
+  return (t||"").startsWith("CUST:") ? obtenerTextoPlantillaPorCodigo(t.slice(5)) : "";
+}
+function tiposCompatibles(a, b){
+  if(a === b) return false;
+  if(TIPOS_INCOMPATIBLES.some(p => p.includes(a) && p.includes(b))) return false;
+  // Dos plantillas con {{IMPORTE}} compartirían la misma casilla de importe
+  return !(usaVariable(textoPlantillaDeTipo(a), "IMPORTE") && usaVariable(textoPlantillaDeTipo(b), "IMPORTE"));
+}
+
+/* Desactiva en cada selector los tipos que no se pueden combinar con los demás */
+function actualizarOpcionesAvisos(){
+  const sels = [document.getElementById("tipoSMS"), ...selectsExtra()];
+  sels.forEach(sel => {
+    const otros = sels.filter(x => x !== sel).map(x => x.value).filter(Boolean);
+    [...sel.options].forEach(o => {
+      if(o.value) o.disabled = otros.some(t => !tiposCompatibles(o.value, t));
+    });
+  });
+  document.getElementById("avisosExtraHelp").classList.toggle("hidden", sels.length < 2);
+}
+
+function rellenarSelectExtra(sel, valor){
+  sel.innerHTML = "";
+  const ph = new Option("— Elija el aviso que quiere añadir —", "");
+  ph.disabled = true;
+  sel.add(ph);
+  [...document.getElementById("tipoSMS").options].forEach(o => {
+    const c = new Option(o.text, o.value);
+    if(!o.value) c.disabled = true;
+    sel.add(c);
+  });
+  sel.value = valor || "";
+  if(sel.selectedIndex < 0) sel.selectedIndex = 0;   // la plantilla ya no existe
+}
+
+function anadirAviso(){
+  const pendiente = selectsExtra().find(s => !s.value);
+  if(pendiente){ pendiente.focus(); showToast("⚠️ Elija primero el aviso añadido"); return; }
+  const fila = document.createElement("div");
+  fila.className = "aviso-extra";
+  fila.innerHTML = '<span class="aviso-mas">+</span>'
+    + '<select aria-label="Aviso añadido"></select>'
+    + '<button type="button" class="btn btn-icon" title="Quitar este aviso" aria-label="Quitar este aviso">✕</button>';
+  const sel = fila.querySelector("select");
+  rellenarSelectExtra(sel, "");
+  sel.addEventListener("change", ajustarFormulario);
+  fila.querySelector("button").addEventListener("click", () => { fila.remove(); ajustarFormulario(); });
+  document.getElementById("avisosExtra").appendChild(fila);
+  ajustarFormulario();
+  sel.focus();
+}
+
+/* Tras guardar, borrar o importar plantillas */
+function refrescarAvisosExtra(){
+  selectsExtra().forEach(sel => rellenarSelectExtra(sel, sel.value));
+  ajustarFormulario();
+}
+
 /* ===================== FORMULARIO ===================== */
+/* Muestra los campos que necesita cualquiera de los avisos elegidos */
 function ajustarFormulario(){
-  const t = document.getElementById("tipoSMS").value;
+  actualizarOpcionesAvisos();
   resetGruposDatos();
-  document.getElementById("bloqueImporteCustom").classList.add("hidden");
-  document.getElementById("bloqueCuentaCustom").classList.add("hidden");
-  document.getElementById("bloqueCita").classList.add("hidden");
-  document.getElementById("bloqueProvision").classList.add("hidden");
+  const tipos  = tiposSeleccionados();
+  const hay    = (...ts) => ts.some(t => tipos.includes(t));
+  const textos = tipos.map(textoPlantillaDeTipo).filter(Boolean);
+  const usa    = v => textos.some(x => usaVariable(x, v));
+  const ver    = (id, visible) => document.getElementById(id).classList.toggle("hidden", !visible);
 
-  // Tipo 8: solicitud de provisión de fondos (fecha y nº opcionales)
-  if(t === "8"){
-    document.getElementById("bloqueDatosEstandar").classList.remove("hidden");
-    document.getElementById("bloqueImporte").classList.add("hidden");
-    document.getElementById("bloqueTextoLibre").classList.add("hidden");
-    document.getElementById("bloqueLiquidacion").classList.add("hidden");
-    document.getElementById("bloqueProvision").classList.remove("hidden");
-    document.getElementById("lblFecha").textContent = "Fecha de firma (opcional)";
-    document.getElementById("lblNum").textContent   = "Nº escritura / protocolo (opcional)";
-    return;
+  // Datos de escritura y cliente: todos en los tipos 1, 2, 4, 5 y 8; en las plantillas, solo los que usen
+  const obligatorios = hay("1","2","4","5");
+  const estandar     = obligatorios || hay("8");
+  const grupos = {FECHA:"grpFecha", NUM:"grpNum", CONCEPTO:"grpConcepto", CLIENTE:"grpCliente"};
+  let alguno = false;
+  Object.entries(grupos).forEach(([v, id]) => {
+    const visible = estandar || usa(v);
+    alguno = alguno || visible;
+    document.getElementById(id).style.display = visible ? "" : "none";
+  });
+  ver("bloqueDatosEstandar", alguno);
+
+  // En la solicitud de provisión (8), fecha y nº son opcionales salvo que otro aviso los necesite
+  if(hay("8") && !obligatorios){
+    if(!usa("FECHA")) document.getElementById("lblFecha").textContent = "Fecha de firma (opcional)";
+    if(!usa("NUM"))   document.getElementById("lblNum").textContent   = "Nº escritura / protocolo (opcional)";
   }
 
-  // Tipo 7: recordatorio de cita
-  if(t === "7"){
-    document.getElementById("bloqueDatosEstandar").classList.add("hidden");
-    document.getElementById("bloqueImporte").classList.add("hidden");
-    document.getElementById("bloqueTextoLibre").classList.add("hidden");
-    document.getElementById("bloqueLiquidacion").classList.add("hidden");
-    document.getElementById("bloqueCita").classList.remove("hidden");
-    return;
-  }
-
-  // Plantilla personalizada: muestra solo los campos que use la plantilla
-  if((t||"").startsWith("CUST:")){
-    const codigo = (t||"").split(":")[1] || "";
-    const texto  = obtenerTextoPlantillaPorCodigo(codigo);
-    const usaFecha    = usaVariable(texto, "FECHA");
-    const usaNum      = usaVariable(texto, "NUM");
-    const usaConcepto = usaVariable(texto, "CONCEPTO");
-    const usaCliente  = usaVariable(texto, "CLIENTE");
-    const usaImporte  = usaVariable(texto, "IMPORTE");
-    const usaCuenta   = usaVariable(texto, "CUENTA");
-    const algunoStd   = usaFecha || usaNum || usaConcepto || usaCliente;
-
-    document.getElementById("bloqueImporte").classList.add("hidden");
-    document.getElementById("bloqueTextoLibre").classList.add("hidden");
-    document.getElementById("bloqueLiquidacion").classList.add("hidden");
-    document.getElementById("bloqueDatosEstandar").classList.toggle("hidden", !algunoStd);
-    document.getElementById("grpFecha").style.display    = usaFecha ? "" : "none";
-    document.getElementById("grpNum").style.display      = usaNum ? "" : "none";
-    document.getElementById("grpConcepto").style.display = usaConcepto ? "" : "none";
-    document.getElementById("grpCliente").style.display  = usaCliente ? "" : "none";
-    document.getElementById("bloqueImporteCustom").classList.toggle("hidden", !usaImporte);
-    document.getElementById("bloqueCuentaCustom").classList.toggle("hidden", !usaCuenta);
-    return;
-  }
-
-  // Tipo 6: oculta todo
-  if(t === "6"){
-    document.getElementById("bloqueDatosEstandar").classList.add("hidden");
-    document.getElementById("bloqueImporte").classList.add("hidden");
-    document.getElementById("bloqueTextoLibre").classList.add("hidden");
-    document.getElementById("bloqueLiquidacion").classList.add("hidden");
-    return;
-  }
-  document.getElementById("bloqueDatosEstandar").classList.toggle("hidden", t === "3");
-  document.getElementById("bloqueImporte").classList.toggle("hidden", t !== "1");
-  document.getElementById("bloqueTextoLibre").classList.toggle("hidden", t !== "3");
-  const esLiq = (t === "4" || t === "5");
-  document.getElementById("bloqueLiquidacion").classList.toggle("hidden", !esLiq);
-  document.getElementById("bloqueCuentaLiquidacion").style.display = (t === "5") ? "" : "none";
+  ver("bloqueImporteCustom", usa("IMPORTE"));
+  ver("bloqueCuentaCustom",  usa("CUENTA"));
+  ver("bloqueTextoLibre",    hay("3"));
+  ver("bloqueCita",          hay("7"));
+  ver("bloqueLiquidacion",   hay("4","5"));
+  document.getElementById("bloqueCuentaLiquidacion").style.display = hay("5") ? "" : "none";
+  ver("bloqueProvision",     hay("8"));
+  ver("bloqueImporte",       hay("1"));
 }
 
 /* ===================== GENERAR ===================== */
 const NOTA = "Nota: Puede visitar nuestra página web en: https://notariadeecija.es/ o al e-mail: info@notariadeecija.es";
 const PRE  = "NOTARIA DE ECIJA: ";
+const DESPEDIDA_CITA = "Saluda Atte.";
 
-function generar(){
-  const t = document.getElementById("tipoSMS").value;
-  const salida = document.getElementById("salida");
-  let txt = "";
+/* Texto de un aviso, sin encabezado ni nota final.
+   ctx.primero: es el primero del mensaje · ctx.escrituraCitada: un aviso anterior ya identificó la escritura
+   Devuelve {texto, cuenta} o {error:[título, detalle]} */
+function redactarAviso(t, ctx){
+  const val = id => (document.getElementById(id).value||"").trim();
+  const may = id => val(id).toUpperCase();
+  const err = (titulo, detalle) => ({error:[titulo, detalle]});
+  const cuentaDe = id => val(id) === "" ? null : cargarCuentas()[Number(val(id))];
 
-  /* — 7: Recordatorio de cita — */
+  /* — 7: Recordatorio de cita (la despedida se añade al final del mensaje) — */
   if(t === "7"){
     const trat = document.getElementById("citaTrat").value;
-    const nom  = (document.getElementById("citaNombre").value||"").trim().replace(/\s+/g," ").toUpperCase();
-    const fISO = (document.getElementById("citaFecha").value||"").trim();
-    const hora = (document.getElementById("citaHora").value||"").trim();
+    const nom  = may("citaNombre").replace(/\s+/g," ");
+    const fISO = val("citaFecha"), hora = val("citaHora");
     const faltan = [];
     if(!nom)  faltan.push("nombre");
     if(!fISO) faltan.push("fecha");
     if(!hora) faltan.push("hora");
-    if(faltan.length){ showToast("⚠️ Faltan datos","Complete: " + faltan.join(", ")); return; }
+    if(faltan.length) return err("⚠️ Faltan datos","Complete: " + faltan.join(", "));
     const [y,m,d] = fISO.split("-");
-    const fecha = `${d}/${m}/${y}`;
     if(fISO < hoyLocal()) showToast("⚠️ Fecha pasada","La fecha de la cita es anterior a hoy");
     const plural = trat.startsWith("Distinguidos");
-    txt = `${PRE}${trat} *${nom}*, ${plural ? "Les" : "Le"} recuerdo que ${plural ? "tienen" : "tiene"} una cita en la notaría el próximo *${fecha} a las ${hora} horas*. Saluda Atte. ${NOTA}`;
-    salida.value = txt;
-    actualizarContador();
-    mostrarPreview(txt);
-    return;
+    const inicio = ctx.primero
+      ? `${trat} *${nom}*, ${plural ? "Les" : "Le"}`
+      : `Asimismo, *${nom}*, ${plural ? "les" : "le"}`;
+    return {texto:`${inicio} recuerdo que ${plural ? "tienen" : "tiene"} una cita en la notaría el próximo *${d}/${m}/${y} a las ${hora} horas*.`};
   }
+
+  /* — 6: Aviso WhatsApp — */
+  if(t === "6")
+    return {texto:"Esta línea de WhatsApp no atiende llamadas telefónicas. Para contactar con la Notaría deberá llamar a los teléfonos 955 90 56 39 o 955 87 61 61."};
+
+  /* — CUST: Plantilla personalizada (con campos variables) — */
+  if(t.startsWith("CUST:")){
+    let texto = textoPlantillaDeTipo(t).trim();
+    if(!texto) return err("⚠️ Plantilla vacía","No se encontró el texto de la plantilla");
+
+    // Cuenta bancaria del notario ({{CUENTA}})
+    let ctaC = null;
+    if(usaVariable(texto, "CUENTA")){
+      if(val("cuentaCustom") === "") return err("⚠️ Selecciona una cuenta bancaria","La plantilla utiliza el campo {{CUENTA}}");
+      ctaC = cuentaDe("cuentaCustom");
+      if(!ctaC) return err("⚠️ Cuenta no válida","Vuelva a seleccionar la cuenta bancaria");
+    }
+
+    const importeRaw = val("importeCustom");
+    const importeN   = normalizarNumero(importeRaw);
+    const valores = {
+      FECHA:    val("fecha"),
+      NUM:      val("num"),
+      CONCEPTO: val("concepto"),
+      CLIENTE:  val("cliente"),
+      IMPORTE:  importeRaw ? (importeN > 0 ? formatearNumero(importeN) : importeRaw) : "",
+      CUENTA:   ctaC ? `${ctaC.banco} nº: ${ctaC.iban}` : ""
+    };
+    const faltan = VARIABLES.filter(v => usaVariable(texto, v) && !valores[v]);
+    if(faltan.length) return err("⚠️ Faltan datos","Complete: " + faltan.join(", "));
+    if(usaVariable(texto, "CONCEPTO")) recordarConcepto(valores.CONCEPTO.toUpperCase());
+
+    VARIABLES.forEach(v => {
+      texto = texto.replace(new RegExp("\\{\\{\\s*" + v + "\\s*\\}\\}", "gi"), () => valores[v]);
+    });
+    return {texto: texto.replace(/\s*\n\s*/g," ").replace(/\s{2,}/g," ").trim().toUpperCase(), cuenta: ctaC};
+  }
+
+  /* — 3: Texto libre — */
+  if(t === "3"){
+    const libre = may("textoLibre");
+    return libre ? {texto: libre} : err("⚠️ Falta el texto libre");
+  }
+
+  /* — Datos de la escritura: 1, 2, 4, 5 y 8 — */
+  const f = may("fecha"), n = may("num"), c = may("concepto"), cl = may("cliente");
+  const citada = `la citada escritura${n ? ` Num. ${n}` : ""}`;
 
   /* — 8: Solicitud de provisión de fondos — */
   if(t === "8"){
-    const val  = id => (document.getElementById(id).value||"").trim().toUpperCase();
-    const f = val("fecha"), n = val("num"), c = val("concepto"), cl = val("cliente");
-    const impN = normalizarNumero(document.getElementById("importeProvision").value);
-    const idxVal = document.getElementById("cuentaProvision").value;
-    const cta = idxVal === "" ? null : cargarCuentas()[Number(idxVal)];
+    const impN = normalizarNumero(val("importeProvision"));
+    const cta  = cuentaDe("cuentaProvision");
     const faltan = [];
     if(!c)  faltan.push("concepto");
     if(!cl) faltan.push("cliente");
     if(!(impN > 0)) faltan.push("importe");
     if(!cta) faltan.push("cuenta bancaria");
-    if(faltan.length){ showToast("⚠️ Faltan datos","Complete: " + faltan.join(", ")); return; }
+    if(faltan.length) return err("⚠️ Faltan datos","Complete: " + faltan.join(", "));
     recordarConcepto(c);
     // Con nº de escritura: ya firmada. Sin nº: pendiente de firma.
-    const escritura = n
+    const escritura = ctx.escrituraCitada ? citada : n
       ? `la escritura Num. ${n} de: ${c}, firmada por: *${cl}*${f ? ` el ${f}` : ""}`
       : `la escritura de: ${c}, a nombre de: *${cl}*${f ? `, con firma prevista el ${f}` : ""}`;
     const referencia = n ? `el nº de protocolo *${n}*` : `el nombre *${cl}*`;
-    txt = `${PRE}En relación con ${escritura}, le solicitamos el ingreso de una provisión de fondos por importe de: *${formatearNumero(impN)} Eu.* El pago lo puede realizar mediante transferencia bancaria a la cuenta del *${cta.banco} nº: ${cta.iban}* indicando ${referencia}. ${NOTA}`;
-    salida.value = txt;
-    actualizarContador();
-    mostrarPreview(txt);
-    return;
+    return {citaEscritura:true, cuenta:cta,
+      texto:`En relación con ${escritura}, le solicitamos el ingreso de una provisión de fondos por importe de: *${formatearNumero(impN)} Eu.* El pago lo puede realizar mediante transferencia bancaria a la cuenta del *${cta.banco} nº: ${cta.iban}* indicando ${referencia}.`};
   }
 
-  /* — 6: Aviso WhatsApp — */
-  if(t === "6"){
-    txt = `${PRE}Esta línea de WhatsApp no atiende llamadas telefónicas. Para contactar con la Notaría deberá llamar a los teléfonos 955 90 56 39 o 955 87 61 61. ${NOTA}`;
-    salida.value = txt;
-    actualizarContador();
-    mostrarPreview(txt);
-    return;
-  }
-
-  /* — CUST: Plantilla personalizada (con campos variables) — */
-  if((t||"").startsWith("CUST:")){
-    const codigo = (t||"").split(":")[1] || "";
-    let texto    = (obtenerTextoPlantillaPorCodigo(codigo)||"").trim();
-    if(!texto){ showToast("⚠️ Plantilla vacía","No se encontró el texto de la plantilla"); return; }
-
-    // Cuenta bancaria del notario ({{CUENTA}})
-    let cuentaTxt = "";
-    if(usaVariable(texto, "CUENTA")){
-      const idxVal = document.getElementById("cuentaCustom").value;
-      if(idxVal === ""){ showToast("⚠️ Selecciona una cuenta bancaria","La plantilla utiliza el campo {{CUENTA}}"); return; }
-      const ctaC = cargarCuentas()[Number(idxVal)];
-      if(!ctaC){ showToast("⚠️ Cuenta no válida","Vuelva a seleccionar la cuenta bancaria"); return; }
-      cuentaTxt = `${ctaC.banco} nº: ${ctaC.iban}`;
-    }
-
-    // Valores de los campos variables
-    const importeRaw = (document.getElementById("importeCustom").value||"").trim();
-    const importeN   = normalizarNumero(importeRaw);
-    const valores = {
-      FECHA:    (document.getElementById("fecha").value||"").trim(),
-      NUM:      (document.getElementById("num").value||"").trim(),
-      CONCEPTO: (document.getElementById("concepto").value||"").trim(),
-      CLIENTE:  (document.getElementById("cliente").value||"").trim(),
-      IMPORTE:  importeRaw ? (importeN > 0 ? formatearNumero(importeN) : importeRaw) : "",
-      CUENTA:   cuentaTxt
-    };
-
-    // Validar los campos que la plantilla utiliza
-    const faltan = VARIABLES.filter(v => usaVariable(texto, v) && !valores[v]);
-    if(faltan.length){
-      showToast("⚠️ Faltan datos","Complete: " + faltan.join(", "));
-      return;
-    }
-
-    if(usaVariable(texto, "CONCEPTO") && valores.CONCEPTO) recordarConcepto(valores.CONCEPTO.toUpperCase());
-
-    // Sustituir las variables por sus valores
-    VARIABLES.forEach(v => {
-      texto = texto.replace(new RegExp("\\{\\{\\s*" + v + "\\s*\\}\\}", "gi"), valores[v]);
-    });
-
-    const oneLine = texto.replace(/\s*\n\s*/g," ").replace(/\s{2,}/g," ").trim().toUpperCase();
-    txt = `${PRE}${oneLine} ${NOTA}`;
-    salida.value = txt;
-    actualizarContador();
-    mostrarPreview(txt);
-    return;
-  }
-
-  /* — 3: Texto libre — */
-  if(t === "3"){
-    const libre = (document.getElementById("textoLibre").value||"").trim().toUpperCase();
-    if(!libre){ showToast("⚠️ Falta el texto libre"); return; }
-    txt = `${PRE}${libre} ${NOTA}`;
-    salida.value = txt;
-    actualizarContador();
-    mostrarPreview(txt);
-    return;
-  }
-
-  /* — Datos comunes: 1, 2, 4, 5 — */
-  const f  = (document.getElementById("fecha").value||"").trim().toUpperCase();
-  const n  = (document.getElementById("num").value||"").trim().toUpperCase();
-  const c  = (document.getElementById("concepto").value||"").trim().toUpperCase();
-  const cl = (document.getElementById("cliente").value||"").trim().toUpperCase();
-  if(!f||!n||!c||!cl){ showToast("⚠️ Faltan datos","Fecha, nº escritura, concepto y cliente son obligatorios"); return; }
+  if(!f||!n||!c||!cl) return err("⚠️ Faltan datos","Fecha, nº escritura, concepto y cliente son obligatorios");
   recordarConcepto(c);
 
   /* — 4 / 5: Liquidación — */
   if(t === "4" || t === "5"){
-    const impN = normalizarNumero(document.getElementById("importeLiquidacion").value);
-    if(!impN || impN <= 0){ showToast("⚠️ Falta el importe","Introduce el importe de liquidación"); return; }
+    const impN = normalizarNumero(val("importeLiquidacion"));
+    if(!impN || impN <= 0) return err("⚠️ Falta el importe","Introduce el importe de liquidación");
     const imp = formatearNumero(impN);
+    const escritura = ctx.escrituraCitada ? citada : `la escritura Num. ${n} de: ${c}, firmada por: *${cl}* el ${f}`;
+    if(t === "4")
+      return {citaEscritura:true,
+        texto:`En relación con ${escritura}, se ha practicado liquidación de provisión de fondos a su favor por importe de: *${imp} Eu.* Procederemos a su abono a la mayor brevedad.`};
+    const cta = cuentaDe("cuentaLiquidacion");
+    if(!cta) return err("⚠️ Selecciona una cuenta","Es obligatorio para el tipo 5");
+    return {citaEscritura:true, cuenta:cta,
+      texto:`En relación con ${escritura}, se ha practicado liquidación de provisión de fondos a favor de la Notaría por importe de: *${imp} Eu.* El pago lo puede realizar mediante transferencia bancaria a la cuenta del *${cta.banco} nº: ${cta.iban}* indicando el nº de protocolo *${n}*.`};
+  }
 
-    if(t === "4"){
-      txt = `${PRE}En relación con la escritura Num. ${n} de: ${c}, firmada por: *${cl}* el ${f}, se ha practicado liquidación de provisión de fondos a su favor por importe de: *${imp} Eu.* Procederemos a su abono a la mayor brevedad. ${NOTA}`;
-    } else {
-      const idxVal = document.getElementById("cuentaLiquidacion").value;
-      if(idxVal === ""){ showToast("⚠️ Selecciona una cuenta","Es obligatorio para el tipo 5"); return; }
-      const cta = cargarCuentas()[Number(idxVal)];
-      txt = `${PRE}En relación con la escritura Num. ${n} de: ${c}, firmada por: *${cl}* el ${f}, se ha practicado liquidación de provisión de fondos a favor de la Notaría por importe de: *${imp} Eu.* El pago lo puede realizar mediante transferencia bancaria a la cuenta del *${cta.banco} nº: ${cta.iban}* indicando el nº de protocolo *${n}*. ${NOTA}`;
+  /* — 1 / 2: Aviso de retirada, con o sin importe — */
+  const retirada = ctx.escrituraCitada
+    ? `Asimismo, puede pasar a retirar ${citada}.`
+    : `El ${f} firmo escritura Num. ${n} de: ${c}, Firmada por: *${cl}*. La Cual puede pasar a retirar.`;
+  if(t === "2") return {citaEscritura:true, texto:retirada};
+
+  const i = may("importeTotal");
+  if(!i) return err("⚠️ Falta el importe total");
+  const cta = cuentaDe("cuenta");
+  if(!cta) return err("⚠️ Selecciona una cuenta bancaria");
+  const tipo = document.getElementById("tipoImporte").value;
+  return {citaEscritura:true, cuenta:cta,
+    texto:`${retirada} Siendo el importe de ${tipo} de: *${i} Eu.* El pago lo puede realizar mediante transferencia a la cuenta del *${cta.banco} nº: ${cta.iban}*.`};
+}
+
+function generar(){
+  if(selectsExtra().some(s => !s.value)){
+    showToast("⚠️ Aviso añadido sin elegir","Elija el tipo o quítelo con ✕");
+    return;
+  }
+  const tipos  = tiposSeleccionados();
+  const varios = tipos.length > 1;
+  const partes = [], ibans = new Set();
+  let escrituraCitada = false;
+
+  for(const t of tipos){
+    const r = redactarAviso(t, {primero: partes.length === 0, escrituraCitada});
+    if(r.error){
+      const [titulo, detalle] = r.error;
+      const donde = varios ? `Aviso ${t.replace("CUST:","")}` : "";
+      showToast(titulo, [donde, detalle].filter(Boolean).join(": "));
+      return;
     }
-    salida.value = txt; actualizarContador(); mostrarPreview(txt); return;
+    if(r.citaEscritura) escrituraCitada = true;
+    if(r.cuenta) ibans.add(r.cuenta.iban);
+    // Al unir avisos, cada uno debe cerrar su frase
+    partes.push(varios && !/[.!?…:;]\*?$/.test(r.texto) ? r.texto + "." : r.texto);
   }
+  if(tipos.includes("7")) partes.push(DESPEDIDA_CITA);
+  if(ibans.size > 1) showToast("⚠️ Cuentas distintas","El mensaje incluye más de una cuenta bancaria; revíselo");
 
-  /* — 1: Aviso con importe — */
-  if(t === "1"){
-    const i = (document.getElementById("importeTotal").value||"").trim().toUpperCase();
-    if(!i){ showToast("⚠️ Falta el importe total"); return; }
-    const idxVal = document.getElementById("cuenta").value;
-    if(idxVal === ""){ showToast("⚠️ Selecciona una cuenta bancaria"); return; }
-    const cta  = cargarCuentas()[Number(idxVal)];
-    const tipo = document.getElementById("tipoImporte").value;
-    txt = `${PRE}El ${f} firmo escritura Num. ${n} de: ${c}, Firmada por: *${cl}*. La Cual puede pasar a retirar. Siendo el importe de ${tipo} de: *${i} Eu.* El pago lo puede realizar mediante transferencia a la cuenta del *${cta.banco} nº: ${cta.iban}*. ${NOTA}`;
-  } else {
-    /* — 2: Aviso retirada — */
-    txt = `${PRE}El ${f} firmo escritura Num. ${n} de: ${c}, Firmada por: *${cl}*. La Cual puede pasar a retirar. ${NOTA}`;
-  }
-
-  salida.value = txt; actualizarContador(); mostrarPreview(txt);
+  const txt = `${PRE}${partes.join(" ")} ${NOTA}`;
+  document.getElementById("salida").value = txt;
+  actualizarContador();
+  mostrarPreview(txt);
 }
 
 /* ===================== LIMPIAR ===================== */
@@ -1640,6 +1683,8 @@ function limpiar(){
    "citaNombre","citaFecha","citaHora","waTelefono"].forEach(id => {
     const el = document.getElementById(id); if(el) el.value = "";
   });
+  document.getElementById("avisosExtra").innerHTML = "";
+  ajustarFormulario();
   const salida = document.getElementById("salida");
   salida.value = "";
   actualizarContador();
