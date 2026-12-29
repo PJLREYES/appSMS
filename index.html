@@ -462,9 +462,15 @@ select[size] option:checked{ background:var(--accentBg); color:var(--accent); }
 .modal-box button:hover{ background:var(--accent2); }
 
 /* ─── VARIOS AVISOS EN UN MISMO SMS ─── */
-.aviso-extra{ display:flex; gap:8px; align-items:center; margin-top:8px; }
-.aviso-extra .aviso-mas{ color:var(--accent); font-weight:700; flex-shrink:0; }
-.aviso-extra select{ flex:1 1 auto; min-width:0; width:auto; }
+.varios-avisos .aviso-bloque{
+  margin-bottom:14px; padding:14px 14px 10px;
+  border:1px solid var(--border); border-left:3px solid var(--accent3);
+  border-radius:var(--radius2);
+}
+.aviso-campos .form-row{ align-items:end; }
+.aviso-cab{ display:flex; gap:8px; align-items:center; }
+.aviso-cab select{ flex:1 1 auto; min-width:0; width:auto; }
+.aviso-compartido{ margin:-4px 0 12px; }
 
 /* ─── HIDDEN ─── */
 .hidden{ display:none !important; }
@@ -571,7 +577,7 @@ textarea.drop-target{
       </div>
     </div>
     <div class="header-actions">
-      <span class="version-badge">PJLR · V29/12.1</span>
+      <span class="version-badge">PJLR · V29/12.2</span>
       <button class="btn btn-icon" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
     </div>
   </div>
@@ -590,9 +596,12 @@ textarea.drop-target{
       </div>
       <div class="card-body">
 
+        <!-- AVISOS: cada uno con su tipo y, debajo, sus propios campos -->
+        <div id="avisos">
+        <div class="aviso-bloque">
         <div class="form-group">
-          <label class="field-label">Tipo de SMS</label>
-          <select id="tipoSMS" onchange="ajustarFormulario()">
+          <label class="field-label aviso-titulo" for="tipoSMS">Tipo de SMS</label>
+          <select id="tipoSMS" class="aviso-tipo" onchange="ajustarFormulario()">
             <option value="1">1 — Aviso con importe</option>
             <option value="2">2 — Aviso retirada de documentos</option>
             <option value="3">3 — Texto libre</option>
@@ -603,16 +612,21 @@ textarea.drop-target{
             <option value="8">8 — Solicitud de provisión de fondos</option>
             <option value="9">9 — Reclamación de factura/s pendiente/s</option>
           </select>
-          <div id="avisosExtra"></div>
-          <button type="button" class="btn btn-sm" id="btnAnadirAviso" style="margin-top:8px" onclick="anadirAviso()">
-            <span>➕</span> Añadir otro aviso al mismo SMS
-          </button>
-          <div id="avisosExtraHelp" class="helper hidden">Los avisos saldrán juntos en un solo mensaje, en este orden, y comparten los datos de escritura y cliente.</div>
+        </div>
+        <div class="aviso-campos"></div>
+        </div>
+        <div id="avisosExtra"></div>
         </div>
 
+        <button type="button" class="btn btn-sm" id="btnAnadirAviso" onclick="anadirAviso()">
+          <span>➕</span> Añadir otro aviso al mismo SMS
+        </button>
+        <div id="avisosExtraHelp" class="helper hidden"></div>
+
+        <!-- CAMPOS: ajustarFormulario() coloca cada uno dentro del aviso que lo necesita -->
+        <div id="camposReserva" class="hidden">
+
         <!-- BLOQUE DATOS ESTÁNDAR -->
-        <div id="bloqueDatosEstandar">
-          <div class="form-row">
             <div class="form-group" id="grpFecha">
               <label class="field-label" id="lblFecha">Fecha de firma</label>
               <input id="fecha" placeholder="01/02/2026">
@@ -621,7 +635,6 @@ textarea.drop-target{
               <label class="field-label" id="lblNum">Nº escritura / protocolo / factura</label>
               <input id="num" placeholder="AI/1000">
             </div>
-          </div>
           <div class="form-group" id="grpConcepto">
             <label class="field-label">Concepto</label>
             <input id="concepto" list="conceptosGuardados" placeholder="COMPRAVENTA / HERENCIA / DONACIÓN…">
@@ -631,7 +644,6 @@ textarea.drop-target{
             <label class="field-label">Cliente (apellidos, nombre)</label>
             <input id="cliente" placeholder="APELLIDOS, NOMBRE">
           </div>
-        </div>
 
         <!-- BLOQUE IMPORTE (plantillas personalizadas con {{IMPORTE}}) -->
         <div id="bloqueImporteCustom" class="hidden">
@@ -783,6 +795,8 @@ textarea.drop-target{
             <div class="helper">El SMS utilizará el importe <b>total</b> calculado automáticamente.</div>
           </div>
         </div>
+
+        </div><!-- /camposReserva -->
 
         <div class="action-row">
           <button class="btn btn-primary" onclick="generar()">
@@ -1461,10 +1475,7 @@ const VARIABLES = ["FECHA","NUM","CONCEPTO","CLIENTE","IMPORTE","CUENTA"];
 function usaVariable(texto, nombre){
   return new RegExp("\\{\\{\\s*" + nombre + "\\s*\\}\\}", "i").test(texto || "");
 }
-function resetGruposDatos(){
-  ["grpFecha","grpNum","grpConcepto","grpCliente"].forEach(id => {
-    const el = document.getElementById(id); if(el) el.style.display = "";
-  });
+function resetEtiquetasDatos(){
   document.getElementById("lblFecha").textContent = "Fecha de firma";
   document.getElementById("lblNum").textContent   = "Nº escritura / protocolo / factura";
 }
@@ -1473,7 +1484,7 @@ function resetGruposDatos(){
 // Tipos que no pueden ir juntos: el 1 ya incluye la retirada (2); 4 y 5 son liquidaciones opuestas
 const TIPOS_INCOMPATIBLES = [["1","2"],["4","5"]];
 
-function selectsExtra(){ return [...document.querySelectorAll("#avisosExtra select")]; }
+function selectsExtra(){ return [...document.querySelectorAll("#avisosExtra .aviso-tipo")]; }
 
 /* Tipos elegidos, en el orden en que saldrán en el mensaje */
 function tiposSeleccionados(){
@@ -1498,7 +1509,6 @@ function actualizarOpcionesAvisos(){
       if(o.value) o.disabled = otros.some(t => !tiposCompatibles(o.value, t));
     });
   });
-  document.getElementById("avisosExtraHelp").classList.toggle("hidden", sels.length < 2);
 }
 
 function rellenarSelectExtra(sel, valor){
@@ -1518,16 +1528,21 @@ function rellenarSelectExtra(sel, valor){
 function anadirAviso(){
   const pendiente = selectsExtra().find(s => !s.value);
   if(pendiente){ pendiente.focus(); showToast("⚠️ Elija primero el aviso añadido"); return; }
-  const fila = document.createElement("div");
-  fila.className = "aviso-extra";
-  fila.innerHTML = '<span class="aviso-mas">+</span>'
-    + '<select aria-label="Aviso añadido"></select>'
-    + '<button type="button" class="btn btn-icon" title="Quitar este aviso" aria-label="Quitar este aviso">✕</button>';
-  const sel = fila.querySelector("select");
+  const bloque = document.createElement("div");
+  bloque.className = "aviso-bloque";
+  bloque.innerHTML = '<div class="form-group"><label class="field-label aviso-titulo"></label><div class="aviso-cab">'
+    + '<select class="aviso-tipo" aria-label="Tipo del aviso añadido"></select>'
+    + '<button type="button" class="btn btn-icon" title="Quitar este aviso" aria-label="Quitar este aviso">✕</button>'
+    + '</div></div><div class="aviso-campos"></div>';
+  const sel = bloque.querySelector(".aviso-tipo");
   rellenarSelectExtra(sel, "");
   sel.addEventListener("change", ajustarFormulario);
-  fila.querySelector("button").addEventListener("click", () => { fila.remove(); ajustarFormulario(); });
-  document.getElementById("avisosExtra").appendChild(fila);
+  bloque.querySelector("button").addEventListener("click", () => {
+    recogerCampos();   // los campos no se borran con el aviso
+    bloque.remove();
+    ajustarFormulario();
+  });
+  document.getElementById("avisosExtra").appendChild(bloque);
   ajustarFormulario();
   sel.focus();
 }
@@ -1539,43 +1554,99 @@ function refrescarAvisosExtra(){
 }
 
 /* ===================== FORMULARIO ===================== */
-/* Muestra los campos que necesita cualquiera de los avisos elegidos */
+const DATOS_ESCRITURA = {
+  FECHA:    {grupo:"grpFecha",    nombre:"fecha"},
+  NUM:      {grupo:"grpNum",      nombre:"nº de escritura"},
+  CONCEPTO: {grupo:"grpConcepto", nombre:"concepto"},
+  CLIENTE:  {grupo:"grpCliente",  nombre:"cliente"}
+};
+const BLOQUES_TIPO = {
+  "1":["bloqueImporte"], "3":["bloqueTextoLibre"], "4":["bloqueLiquidacion"], "5":["bloqueLiquidacion"],
+  "7":["bloqueCita"], "8":["bloqueProvision"], "9":["bloqueFacturas"]
+};
+const TODOS_LOS_BLOQUES = [...new Set(Object.values(BLOQUES_TIPO).flat()), "bloqueImporteCustom", "bloqueCuentaCustom"];
+
+/* Campos que pide un tipo de aviso: datos de escritura/cliente y bloques propios */
+function camposDeTipo(t){
+  if(t.startsWith("CUST:")){
+    const texto = textoPlantillaDeTipo(t);
+    return {
+      datos: Object.keys(DATOS_ESCRITURA).filter(v => usaVariable(texto, v)),
+      bloques: [usaVariable(texto, "IMPORTE") && "bloqueImporteCustom", usaVariable(texto, "CUENTA") && "bloqueCuentaCustom"].filter(Boolean)
+    };
+  }
+  const datos = ["1","2","4","5","8"].includes(t) ? Object.keys(DATOS_ESCRITURA) : t === "9" ? ["CLIENTE"] : [];
+  return {datos, bloques: BLOQUES_TIPO[t] || []};
+}
+
+/* Devuelve todos los campos a la reserva (oculta), conservando lo escrito */
+function recogerCampos(){
+  const reserva = document.getElementById("camposReserva");
+  Object.values(DATOS_ESCRITURA).forEach(d => reserva.appendChild(document.getElementById(d.grupo)));
+  TODOS_LOS_BLOQUES.forEach(id => reserva.appendChild(document.getElementById(id)));
+}
+
+/* Coloca bajo cada aviso, en su orden, los campos que pide.
+   Un dato común a varios avisos se pide una sola vez, en el primero que lo necesita. */
 function ajustarFormulario(){
   actualizarOpcionesAvisos();
-  resetGruposDatos();
-  const tipos  = tiposSeleccionados();
-  const hay    = (...ts) => ts.some(t => tipos.includes(t));
-  const textos = tipos.map(textoPlantillaDeTipo).filter(Boolean);
-  const usa    = v => textos.some(x => usaVariable(x, v));
-  const ver    = (id, visible) => document.getElementById(id).classList.toggle("hidden", !visible);
+  resetEtiquetasDatos();
+  recogerCampos();
+  const avisos = [...document.querySelectorAll("#avisos .aviso-bloque")];
+  const varios = avisos.length > 1;
+  const colocado = {};   // campo → nº del aviso donde se pide
+  document.getElementById("avisos").classList.toggle("varios-avisos", varios);
 
-  // Datos de escritura y cliente: todos en los tipos 1, 2, 4, 5 y 8; en el 9, solo el cliente; en las plantillas, solo los que usen
-  const obligatorios = hay("1","2","4","5");
-  const estandar     = obligatorios || hay("8");
-  const grupos = {FECHA:"grpFecha", NUM:"grpNum", CONCEPTO:"grpConcepto", CLIENTE:"grpCliente"};
-  let alguno = false;
-  Object.entries(grupos).forEach(([v, id]) => {
-    const visible = estandar || usa(v) || (v === "CLIENTE" && hay("9"));
-    alguno = alguno || visible;
-    document.getElementById(id).style.display = visible ? "" : "none";
+  avisos.forEach((aviso, i) => {
+    aviso.querySelector(".aviso-titulo").textContent = varios ? `Aviso ${i + 1} — Tipo de SMS` : "Tipo de SMS";
+    const zona = aviso.querySelector(".aviso-campos");
+    zona.innerHTML = "";
+    const t = aviso.querySelector(".aviso-tipo").value;
+    if(!t) return;
+    const {datos, bloques} = camposDeTipo(t);
+    const nuevos    = datos.filter(v => !colocado[v]);
+    const repetidos = datos.filter(v => colocado[v]);
+    if(bloques.includes("bloqueCuentaCustom") && colocado.bloqueCuentaCustom) repetidos.push("bloqueCuentaCustom");
+
+    if(repetidos.length){
+      const nombres = repetidos.map(v => DATOS_ESCRITURA[v] ? DATOS_ESCRITURA[v].nombre : "cuenta bancaria");
+      const donde   = [...new Set(repetidos.map(v => colocado[v]))].sort();
+      const nota = document.createElement("div");
+      nota.className = "helper aviso-compartido";
+      nota.textContent = `Usa los datos ya indicados en ${donde.length > 1 ? "los avisos" : "el aviso"} ${enumerar(donde)}: ${enumerar(nombres)}.`;
+      zona.appendChild(nota);
+    }
+    // Fecha y nº comparten fila
+    const fila = document.createElement("div");
+    fila.className = "form-row";
+    nuevos.forEach(v => {
+      colocado[v] = i + 1;
+      const grupo = document.getElementById(DATOS_ESCRITURA[v].grupo);
+      if(v === "FECHA" || v === "NUM"){
+        if(!fila.parentNode) zona.appendChild(fila);
+        fila.appendChild(grupo);
+      } else zona.appendChild(grupo);
+    });
+    bloques.filter(id => !colocado[id]).forEach(id => {
+      colocado[id] = i + 1;
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      zona.appendChild(el);
+    });
   });
-  ver("bloqueDatosEstandar", alguno);
 
   // En la solicitud de provisión (8), fecha y nº son opcionales salvo que otro aviso los necesite
-  if(hay("8") && !obligatorios){
-    if(!usa("FECHA")) document.getElementById("lblFecha").textContent = "Fecha de firma (opcional)";
-    if(!usa("NUM"))   document.getElementById("lblNum").textContent   = "Nº escritura / protocolo (opcional)";
+  const tipos = tiposSeleccionados();
+  const otroNecesita = v => tipos.some(t => t !== "8" && camposDeTipo(t).datos.includes(v));
+  if(tipos.includes("8")){
+    if(!otroNecesita("FECHA")) document.getElementById("lblFecha").textContent = "Fecha de firma (opcional)";
+    if(!otroNecesita("NUM"))   document.getElementById("lblNum").textContent   = "Nº escritura / protocolo (opcional)";
   }
+  document.getElementById("bloqueCuentaLiquidacion").style.display = tipos.includes("5") ? "" : "none";
 
-  ver("bloqueImporteCustom", usa("IMPORTE"));
-  ver("bloqueCuentaCustom",  usa("CUENTA"));
-  ver("bloqueTextoLibre",    hay("3"));
-  ver("bloqueCita",          hay("7"));
-  ver("bloqueLiquidacion",   hay("4","5"));
-  document.getElementById("bloqueCuentaLiquidacion").style.display = hay("5") ? "" : "none";
-  ver("bloqueProvision",     hay("8"));
-  ver("bloqueFacturas",      hay("9"));
-  ver("bloqueImporte",       hay("1"));
+  const ayuda = document.getElementById("avisosExtraHelp");
+  ayuda.classList.toggle("hidden", !varios);
+  ayuda.textContent = `El SMS seguirá este mismo orden y terminará con: «${NOTA}»`;
 }
 
 /* ===================== GENERAR ===================== */
@@ -1745,11 +1816,11 @@ function generar(){
   const partes = [], ibans = new Set();
   let escrituraCitada = false;
 
-  for(const t of tipos){
+  for(const [pos, t] of tipos.entries()){
     const r = redactarAviso(t, {primero: partes.length === 0, escrituraCitada});
     if(r.error){
       const [titulo, detalle] = r.error;
-      const donde = varios ? `Aviso ${t.replace("CUST:","")}` : "";
+      const donde = varios ? `Aviso ${pos + 1}` : "";
       showToast(titulo, [donde, detalle].filter(Boolean).join(": "));
       return;
     }
@@ -1774,6 +1845,7 @@ function limpiar(){
    "citaNombre","citaFecha","citaHora","waTelefono"].forEach(id => {
     const el = document.getElementById(id); if(el) el.value = "";
   });
+  recogerCampos();
   document.getElementById("avisosExtra").innerHTML = "";
   document.getElementById("listaFacturas").innerHTML = "";
   anadirFactura();
