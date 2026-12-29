@@ -18,6 +18,7 @@ No instala programas ni necesita permisos de administrador. Para quitarlo: `Desi
 
 | Versión | Cambios |
 |---|---|
+| PJLR · V29/12.2 | SMS con varios avisos: el formulario muestra cada aviso con sus propios campos debajo (primero todo el 1, después el 2, el 3…), en el mismo orden que el texto, con la Nota al final. |
 | PJLR · V29/12.1 | Nuevo tipo **9 — Reclamación de factura/s pendiente/s**: una o varias facturas con nº, fecha opcional e importe, total automático y cuenta bancaria. |
 | PJLR · V29/12.0 | Corregido el total del tipo 1: con solo **NOTARÍA** ya no se suma el impuesto de la Junta que hubiera quedado escrito. |
 | PJLR · V23/12.0 | **Varios avisos en un mismo SMS**: botón *Añadir otro aviso al mismo SMS*; los avisos comparten escritura y cliente, y el encabezado y la nota final salen una sola vez. |
