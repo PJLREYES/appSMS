@@ -4,7 +4,7 @@ Generador de mensajes SMS / WhatsApp para clientes de la Notaría de Écija (avi
 
 - **Aplicación web:** https://appsms-notaria-ecija.netlify.app/
 - **Archivo único:** `index.html` (HTML/JS sin dependencias de instalación).
-- **Datos:** las cuentas bancarias y las plantillas se guardan solo en el navegador (localStorage). Se pueden exportar e importar en `.json` desde la propia aplicación. No se sube nada a internet.
+- **Datos:** las cuentas bancarias, las plantillas y el registro de teléfonos se guardan solo en el navegador (localStorage). Se pueden exportar e importar en `.json` desde la propia aplicación. No se sube nada a internet.
 
 ## Instalación en un equipo
 
@@ -22,6 +22,7 @@ No instala programas ni necesita permisos de administrador. Para quitarlo: `Desi
 
 | Versión | Cambios |
 |---|---|
+| PJLR · V30/12.4 | **Registro de teléfonos**: al enviar o copiar el mensaje se guarda el teléfono con su nombre; se busca por nombre o por número junto al envío o en la nueva pestaña *Teléfonos*, donde se puede añadir, editar, borrar, exportar e importar. |
 | PJLR · V30/12.3 | El texto de WhatsApp y correo de la reclamación avisa de que, una vez liquidada la factura, se puede pasar a retirar la documentación/escritura. |
 | PJLR · V30/12.2 | **Poner PDF y texto en el chat**: con el *ayudante de WhatsApp* instalado, abre el chat del móvil indicado y pega la factura y el mensaje; solo queda pulsar Enviar. |
 | PJLR · V30/12.1 | **PDF junto al mensaje de WhatsApp**: la factura cargada aparece como una ficha que se arrastra al chat, y *Compartir PDF y mensaje* la envía con el menú de Windows. |
