@@ -621,7 +621,7 @@ textarea.drop-target{
       </div>
     </div>
     <div class="header-actions">
-      <span class="version-badge">PJLR · V30/12.4</span>
+      <span class="version-badge">PJLR · V30/12.5</span>
       <button class="btn btn-icon" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
     </div>
   </div>
@@ -1133,10 +1133,14 @@ textarea.drop-target{
         <button class="btn btn-sm" onclick="exportarTelefonos()">⬆ Exportar .json</button>
         <button class="btn btn-sm" onclick="document.getElementById('fileImportTel').click()">⬇ Importar .json</button>
         <input id="fileImportTel" type="file" accept="application/json,.json" style="display:none" onchange="importarTelefonos(event)">
+        <button class="btn btn-sm" onclick="document.getElementById('fileAgenda').click()">📱 Importar contactos del móvil</button>
+        <input id="fileAgenda" type="file" accept=".vcf,.csv,text/vcard,text/csv" multiple style="display:none" onchange="importarAgenda(event)">
+        <button class="btn btn-sm hidden" onclick="deshacerAgenda()" id="telDeshacer">↩ Deshacer importación</button>
       </div>
       <div class="helper">
         El registro se guarda solo en este navegador y en este ordenador; no se sube a internet. Expórtelo de vez en cuando como copia de seguridad o para llevarlo a otro equipo.
-        Al importar, los teléfonos se suman a los que ya hay.
+        Al importar, los teléfonos se suman a los que ya hay.<br>
+        <b>Importar contactos del móvil</b> lee la agenda exportada en .vcf o .csv (iCloud, Google, Outlook) y descarta los contactos sin nombre. El archivo se lee en este equipo.
       </div>
     </div>
   </div>
@@ -2294,6 +2298,11 @@ let telEditando = null;   // clave de la ficha que se está modificando
 /* "PÉREZ LÓPEZ, ANA" y "Ana Pérez López" son la misma persona */
 const palabrasNombre = n => sinTildes(n).split(/[^A-Z0-9]+/).filter(Boolean);
 const claveNombre = n => palabrasNombre(n).sort().join(" ");
+/* "ANA PÉREZ" (como suele estar en el móvil) y "PÉREZ LÓPEZ, ANA": uno contiene al otro */
+const nombresCompatibles = (a, b) => {
+  const [corto, largo] = [palabrasNombre(a), palabrasNombre(b)].sort((x, y) => x.length - y.length);
+  return corto.length > 0 && corto.every(p => largo.includes(p));
+};
 const claveTelefono = c => c.tel + "|" + claveNombre(c.nombre);
 const telVisible = tel => normalizarTelefonoWA("+" + tel).visible || "+" + tel;
 const fechaCorta = f => f ? f.split("-").reverse().join("/") : "";
@@ -2369,7 +2378,7 @@ function actualizarRegistroEnvio(){
     const nombres = enumerar(suyos.map(c => c.nombre));
     if(!suyos.length)
       aviso.textContent = nombre ? `📇 Teléfono nuevo: se guardará a nombre de ${nombre.toUpperCase()}` : "📇 Teléfono nuevo: escriba el nombre para guardarlo en el registro";
-    else if(!nombre || suyos.some(c => claveNombre(c.nombre) === claveNombre(nombre)))
+    else if(!nombre || suyos.some(c => nombresCompatibles(c.nombre, nombre)))
       aviso.textContent = `📇 En el registro: ${nombres}`;
     else {
       aviso.classList.add("err");
@@ -2524,6 +2533,145 @@ async function importarTelefonos(ev){
   const esMovil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   sel.value = guardado || (esMovil ? "web" : "desktop");
 })();
+
+/* — Agenda del móvil exportada en .vcf o .csv —
+   WhatsApp no exporta sus contactos: los nombres que muestra son los de la agenda del teléfono. */
+const COLUMNAS_AGENDA = {
+  nombre:    ["first name","given name","nombre"],
+  segundo:   ["middle name","additional name","segundo nombre"],
+  apellidos: ["last name","family name","apellidos","apellido"],
+  completo:  ["name","display name","file as","nombre completo","nombre para mostrar"],
+  empresa:   ["organization name","organization 1 - name","company","empresa","organizacion","compania"],
+  telefono:  /phone.*value|^(?!.*(type|label|tipo|etiqueta)).*(phone|telefono|movil)/
+};
+const nombreAgenda = (apellidos, nombre) => [apellidos, nombre].map(x => (x || "").trim()).filter(Boolean).join(", ");
+
+/* Los archivos antiguos de Android y Outlook no siempre van en UTF-8 */
+async function textoAgenda(archivo){
+  const b = await archivo.arrayBuffer(), u = new Uint8Array(b);
+  if(u[0] === 0xFF && u[1] === 0xFE) return new TextDecoder("utf-16le").decode(b);
+  try{ return new TextDecoder("utf-8", {fatal:true}).decode(b); }
+  catch(e){ return new TextDecoder("windows-1252").decode(b); }
+}
+function leerVCard(texto){
+  const lineas = [];
+  let imprimible = false;   // valor quoted-printable que sigue en la línea siguiente
+  texto.split(/\r\n|\r|\n/).forEach(l => {
+    if(imprimible && lineas.length) lineas[lineas.length - 1] = lineas[lineas.length - 1].slice(0, -1) + l;
+    else if(/^[ \t]/.test(l) && lineas.length) lineas[lineas.length - 1] += l.slice(1);
+    else lineas.push(l);
+    const ult = lineas[lineas.length - 1];
+    imprimible = /^[^:]*QUOTED-PRINTABLE[^:]*:/i.test(ult) && ult.endsWith("=");
+  });
+  const limpio = t => t.replace(/\\n/gi, " ").replace(/\\([,;:\\])/g, "$1").trim();
+  const partes = t => t.split(/(?<!\\);/).map(limpio);
+  const fichas = [];
+  let f = null;
+  for(const l of lineas){
+    const m = /^(?:[\w-]+\.)?([\w-]+)((?:;(?:"[^"]*"|[^":])*)?):(.*)$/.exec(l);
+    if(!m) continue;
+    const prop = m[1].toUpperCase();
+    let v = m[3];
+    if(/QUOTED-PRINTABLE/i.test(m[2])){
+      const bytes = [];
+      v.replace(/=([0-9A-F]{2})|([\s\S])/gi, (_, h, c) => { h ? bytes.push(parseInt(h, 16)) : bytes.push(...new TextEncoder().encode(c)); });
+      v = new TextDecoder(/8859|1252/.test(m[2]) ? "windows-1252" : "utf-8").decode(new Uint8Array(bytes));
+    }
+    if(prop === "BEGIN") f = {n:"", fn:"", org:"", tels:[]};
+    else if(!f) continue;
+    else if(prop === "N"){ const [ape, nom, seg] = partes(v); f.n = nombreAgenda(ape, [nom, seg].filter(Boolean).join(" ")); }
+    else if(prop === "FN") f.fn = limpio(v);
+    else if(prop === "ORG") f.org = partes(v).filter(Boolean)[0] || "";
+    else if(prop === "TEL") f.tels.push(limpio(v).replace(/^tel:/i, "").replace(/;.*$/, ""));
+    else if(prop === "END"){ fichas.push({nombre:[f.n, f.fn, f.org].find(conLetras) || "", tels:f.tels}); f = null; }
+  }
+  return fichas;
+}
+const conLetras = t => /\p{L}/u.test(t || "");
+function filasCSV(texto){
+  texto = texto.replace(/^\uFEFF/, "");
+  const cab = texto.split(/\r?\n/, 1)[0], cuantos = c => cab.split(c).length;
+  const sep = [",", ";", "\t"].sort((a, b) => cuantos(b) - cuantos(a))[0];
+  const filas = [[""]];
+  let comillas = false;
+  for(let i = 0; i < texto.length; i++){
+    const c = texto[i], fila = filas[filas.length - 1];
+    if(comillas){
+      if(c !== '"') fila[fila.length - 1] += c;
+      else if(texto[i + 1] === '"'){ fila[fila.length - 1] += '"'; i++; }
+      else comillas = false;
+    }
+    else if(c === '"') comillas = true;
+    else if(c === sep) fila.push("");
+    else if(c === "\n") filas.push([""]);
+    else if(c !== "\r") fila[fila.length - 1] += c;
+  }
+  return filas;
+}
+function leerCSVAgenda(texto){
+  const [cab, ...filas] = filasCSV(texto);
+  const nombres = cab.map(c => sinTildes(c).trim().toLowerCase());
+  const col = k => nombres.findIndex(c => COLUMNAS_AGENDA[k].includes(c));
+  const [nom, seg, ape, comp, emp] = ["nombre","segundo","apellidos","completo","empresa"].map(col);
+  const tels = nombres.map((c, i) => COLUMNAS_AGENDA.telefono.test(c) ? i : -1).filter(i => i >= 0);
+  if(!tels.length) return [];
+  return filas.filter(f => f.some(Boolean)).map(f => {
+    const v = i => i < 0 ? "" : (f[i] || "").trim();
+    return {
+      nombre: [nombreAgenda(v(ape), [v(nom), v(seg)].filter(Boolean).join(" ")), v(comp), v(emp)].find(conLetras) || "",
+      tels: tels.flatMap(i => v(i).split(":::")).map(t => t.trim()).filter(Boolean)
+    };
+  });
+}
+let nuevosAgenda = null;   // claves de la última importación, para poder deshacerla
+async function importarAgenda(ev){
+  const archivos = [...ev.target.files];
+  ev.target.value = "";
+  if(!archivos.length) return;
+  let fichas = [];
+  try{
+    for(const a of archivos){
+      const t = await textoAgenda(a);
+      fichas.push(...(/^\uFEFF?\s*BEGIN:VCARD/i.test(t) ? leerVCard(t) : leerCSVAgenda(t)));
+    }
+  }catch(e){ console.error(e); showToast("❌ No se ha podido leer el archivo"); return; }
+  const antes = cargarTelefonos(), clavesAntes = new Set(antes.map(claveTelefono)), nuevos = new Map();
+  let sinNombre = 0, noValidos = 0, repetidos = 0;
+  fichas.forEach(f => {
+    if(!f.tels.length) return;
+    if(!conLetras(f.nombre)){ sinNombre++; return; }
+    f.tels.forEach(t => {
+      const r = normalizarTelefonoWA(t), c = r.ok && r.numero ? normalizarContacto({tel:r.numero, nombre:f.nombre}) : null;
+      if(!c){ noValidos++; return; }
+      const k = claveTelefono(c);
+      if(clavesAntes.has(k)) repetidos++; else nuevos.set(k, c);
+    });
+  });
+  if(!nuevos.size){
+    showToast("⚠️ No hay teléfonos que añadir", repetidos ? "Ya estaban todos en el registro" : "El archivo no contiene contactos con nombre y teléfono");
+    return;
+  }
+  const detalle = [
+    `Se añadirán ${nuevos.size} teléfono(s) con nombre.`,
+    sinNombre && `Se descartan ${sinNombre} contacto(s) sin nombre.`,
+    repetidos && `${repetidos} ya estaban en el registro.`,
+    noValidos && `${noValidos} número(s) cortos o incompletos no se añaden.`
+  ].filter(Boolean).join("\n");
+  if(!confirm(detalle + "\n\n¿Continuar?")) return;
+  if(!guardarTelefonos([...antes, ...nuevos.values()])) return;
+  nuevosAgenda = new Set(nuevos.keys());
+  document.getElementById("telDeshacer").classList.remove("hidden");
+  showToast("✅ Contactos importados", `${nuevos.size} teléfono(s) nuevos`);
+}
+/* Quita solo lo que entró con la última importación y no se ha usado después */
+function deshacerAgenda(){
+  if(!nuevosAgenda) return;
+  const quedan = cargarTelefonos().filter(c => c.usado || !nuevosAgenda.has(claveTelefono(c)));
+  if(!guardarTelefonos(quedan)) return;
+  nuevosAgenda = null;
+  document.getElementById("telDeshacer").classList.add("hidden");
+  showToast("↩ Importación deshecha");
+}
 
 /* ===================== CONTADOR ===================== */
 function actualizarContador(){

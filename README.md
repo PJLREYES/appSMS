@@ -22,6 +22,7 @@ No instala programas ni necesita permisos de administrador. Para quitarlo: `Desi
 
 | Versión | Cambios |
 |---|---|
+| PJLR · V30/12.5 | **Importar contactos del móvil** al registro de teléfonos desde un archivo .vcf o .csv (iCloud, Google, Outlook); descarta los que no tienen nombre y se puede deshacer. |
 | PJLR · V30/12.4 | **Registro de teléfonos**: al enviar o copiar el mensaje se guarda el teléfono con su nombre; se busca por nombre o por número junto al envío o en la nueva pestaña *Teléfonos*, donde se puede añadir, editar, borrar, exportar e importar. |
 | PJLR · V30/12.3 | El texto de WhatsApp y correo de la reclamación avisa de que, una vez liquidada la factura, se puede pasar a retirar la documentación/escritura. |
 | PJLR · V30/12.2 | **Poner PDF y texto en el chat**: con el *ayudante de WhatsApp* instalado, abre el chat del móvil indicado y pega la factura y el mensaje; solo queda pulsar Enviar. |
