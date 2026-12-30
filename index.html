@@ -185,6 +185,8 @@ body::before{
 .wa-row input{ flex:1 1 170px; width:auto; font-family:var(--mono); }
 .wa-row select{ flex:0 1 190px; width:auto; }
 .wa-num{ margin-top:6px; font-size:12px; color:var(--text3); font-family:var(--mono); }
+.wa-pdf{ margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
+.wa-pdf .wa-row{ align-items:center; margin-bottom:6px; }
 .wa-num.ok{ color:var(--ok); }
 .wa-num.err{ color:var(--danger); }
 
@@ -601,7 +603,7 @@ textarea.drop-target{
       </div>
     </div>
     <div class="header-actions">
-      <span class="version-badge">PJLR · V30/12.0</span>
+      <span class="version-badge">PJLR · V30/12.1</span>
       <button class="btn btn-icon" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
     </div>
   </div>
@@ -882,6 +884,19 @@ textarea.drop-target{
             </button>
           </div>
           <div id="waNum" class="wa-num"></div>
+          <!-- PDF de la factura cargada, para mandarlo con el mensaje -->
+          <div id="waPdf" class="wa-pdf hidden">
+            <div class="wa-row">
+              <span id="waPdfFichas" class="var-chips"></span>
+              <button type="button" class="btn btn-sm" id="btnCompartirPdf" onclick="compartirPDF()">
+                <span>📎</span> Compartir PDF y mensaje
+              </button>
+            </div>
+            <div class="helper">
+              Pulse <b>Enviar por WhatsApp</b> y, con el chat abierto, arrastre hasta él la ficha del PDF.
+              <span id="waPdfAyuda"><b>Compartir</b> abre el menú de Windows para elegir WhatsApp y el contacto; el mensaje queda copiado por si hay que pegarlo.</span>
+            </div>
+          </div>
           <div class="helper">
             Abre el chat del cliente con el mensaje ya escrito (con las negritas *); solo queda pulsar <b>Enviar</b> en WhatsApp.
             Si el número no lleva prefijo se añade <b>+34</b>. Si lo deja vacío, WhatsApp le pedirá elegir el contacto.
@@ -2001,6 +2016,7 @@ function limpiar(){
   document.getElementById("copyOk").classList.remove("visible");
   document.getElementById("facturaLeida").classList.add("hidden");
   mostrarCorreo(null);
+  mostrarPDF([]);
 }
 
 /* ===================== COPIAR ===================== */
@@ -2085,18 +2101,59 @@ function guardarModoWA(){
   localStorage.setItem(WA_MODO_KEY, document.getElementById("waModo").value);
 }
 
-function enviarWhatsApp(){
-  // La reclamación de facturas va por WhatsApp con el formato del correo
+/* La reclamación de facturas va por WhatsApp con el formato del correo */
+function textoWhatsApp(){
   const conCorreo = !document.getElementById("bloqueCorreo").classList.contains("hidden");
-  const salida = document.getElementById(conCorreo ? "correoTexto" : "salida");
-  if(!salida.value.trim()){ showToast("⚠️ El mensaje está vacío","Genera el SMS primero"); return; }
+  return document.getElementById(conCorreo ? "correoTexto" : "salida").value;
+}
+
+/* ===== PDF de la factura junto al mensaje =====
+   Los enlaces de WhatsApp solo admiten texto: el PDF se arrastra al chat o se comparte con el menú de Windows. */
+let pdfFactura = [], arrastrandoFicha = false;
+function mostrarPDF(archivos){
+  pdfFactura.forEach(x => URL.revokeObjectURL(x.url));
+  pdfFactura = archivos.map(archivo => ({archivo, url:URL.createObjectURL(archivo)}));
+  const fichas = document.getElementById("waPdfFichas");
+  fichas.textContent = "";
+  pdfFactura.forEach(({archivo, url}) => {
+    const f = document.createElement("span");
+    f.className = "var-chip"; f.draggable = true;
+    f.textContent = "📄 " + archivo.name;
+    f.title = "Arrástrela al chat de WhatsApp";
+    f.addEventListener("dragstart", e => {
+      arrastrandoFicha = true;
+      e.dataTransfer.effectAllowed = "copy";
+      // Formato propio de Chrome y Edge para sacar un archivo del navegador
+      e.dataTransfer.setData("DownloadURL", `application/pdf:${archivo.name.replace(/[:\\/]/g, "_")}:${url}`);
+      f.classList.add("dragging");
+    });
+    f.addEventListener("dragend", () => { arrastrandoFicha = false; f.classList.remove("dragging"); });
+    fichas.appendChild(f);
+  });
+  const puede = !!(navigator.canShare && archivos.length && navigator.canShare({files:archivos}));
+  document.getElementById("btnCompartirPdf").classList.toggle("hidden", !puede);
+  document.getElementById("waPdfAyuda").classList.toggle("hidden", !puede);
+  document.getElementById("waPdf").classList.toggle("hidden", !archivos.length);
+}
+function compartirPDF(){
+  const text = textoWhatsApp();
+  if(!text.trim()){ showToast("⚠️ El mensaje está vacío","Genera el SMS primero"); return; }
+  if(navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+  navigator.share({files:pdfFactura.map(x => x.archivo), text}).catch(e => {
+    if(e.name !== "AbortError") showToast("❌ No se ha podido compartir","Arrastre el PDF al chat de WhatsApp");
+  });
+}
+
+function enviarWhatsApp(){
+  const mensaje = textoWhatsApp();
+  if(!mensaje.trim()){ showToast("⚠️ El mensaje está vacío","Genera el SMS primero"); return; }
   const r = normalizarTelefonoWA(document.getElementById("waTelefono").value);
   if(!r.ok){
     showToast("⚠️ Teléfono no válido", r.error);
     document.getElementById("waTelefono").focus();
     return;
   }
-  const texto = encodeURIComponent(salida.value);
+  const texto = encodeURIComponent(mensaje);
   const modo  = document.getElementById("waModo").value;
   let url;
   if(modo === "desktop"){
@@ -2554,7 +2611,8 @@ function interpretarFactura(paginas){
 /* Un PDF puede traer varias facturas: cada nº nuevo abre otra */
 async function leerFacturasPDF(archivo){
   if(archivo.size > 20 * 1024 * 1024) throw new Error("es demasiado grande");
-  const paginas = await textosDePDF(await archivo.arrayBuffer());
+  const datos = await archivo.arrayBuffer();
+  const paginas = await textosDePDF(datos);
   if(!paginas.some(p => p.length)) throw new Error("no contiene texto; parece escaneado");
   const grupos = [];
   let actual = null;
@@ -2565,7 +2623,9 @@ async function leerFacturasPDF(archivo){
   }
   const fs = grupos.map(interpretarFactura).filter(f => f.numero || f.importe);
   if(!fs.length) throw new Error("no se reconoce como factura de la Notaría");
-  return fs;
+  // Copia en memoria: el PDF sigue disponible aunque se mueva el original
+  const pdf = new File([datos], archivo.name, {type:"application/pdf"});
+  return fs.map(f => ({...f, pdf}));
 }
 
 /* Cuenta activa de una factura: por su IBAN o, si no lo trae, por el notario emisor */
@@ -2625,6 +2685,8 @@ function aplicarFacturas(fs){
   const clienteAntes = sinTildes(el("cliente").value.trim()), tel = el("waTelefono").value, dest = el("correoDest").value;
   limpiar();
   if(!clienteAntes || clienteAntes === sinTildes(f.cliente)){ el("waTelefono").value = tel; el("correoDest").value = dest; previsualizarTelefonoWA(); }
+
+  mostrarPDF([...new Set(fs.map(x => x.pdf))]);
 
   const imp = x => x.importe ? formatearNumero(x.importe) : "";
   el("cliente").value  = f.cliente;
@@ -2721,7 +2783,7 @@ function usarTipoFactura(t){
 
 function configurarZonaFactura(){
   const zona = document.getElementById("zonaFactura"), input = document.getElementById("fileFactura");
-  const conArchivos = e => !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  const conArchivos = e => !arrastrandoFicha && !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
   const marcar = si => document.body.classList.toggle("arrastrando", si);
   zona.addEventListener("click", () => input.click());
   input.addEventListener("change", () => {
@@ -2729,6 +2791,8 @@ function configurarZonaFactura(){
     input.value = "";
     if(fs.length) cargarArchivosFactura(fs);
   });
+  // Si se escribe otro cliente, el PDF cargado ya no le corresponde
+  document.getElementById("cliente").addEventListener("input", () => mostrarPDF([]));
   // Vale soltarla en cualquier punto de la página (si no, el navegador abriría el PDF)
   window.addEventListener("dragover", e => {
     if(!conArchivos(e)) return;
