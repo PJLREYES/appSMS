@@ -187,6 +187,24 @@ body::before{
 .wa-num{ margin-top:6px; font-size:12px; color:var(--text3); font-family:var(--mono); }
 .wa-pdf{ margin-top:12px; padding-top:12px; border-top:1px solid var(--border); }
 .wa-pdf .wa-row{ align-items:center; margin-bottom:6px; }
+.wa-reg{ font-family:inherit; }
+.wa-reg:empty{ display:none; }
+.wa-sug{ margin-top:8px; }
+.wa-sug:empty{ display:none; }
+.wa-sug .var-chip{ cursor:pointer; font-family:inherit; text-align:left; }
+.wa-sug .var-chip span, .tel-tabla .tel-num{ font-family:var(--mono); font-weight:500; white-space:nowrap; }
+.tel-scroll{ max-height:420px; overflow:auto; border:1px solid var(--border); border-radius:var(--radius3); }
+.tel-tabla{ width:100%; min-width:760px; border-collapse:collapse; font-size:13.5px; }
+.tel-tabla th{
+  position:sticky; top:0; padding:9px 12px; text-align:left;
+  background:var(--surface2); color:var(--text2); font-size:12px; font-weight:600;
+}
+.tel-tabla td{ padding:8px 12px; border-top:1px solid var(--border); overflow-wrap:anywhere; }
+.tel-tabla tbody tr:hover{ background:var(--accentBg); }
+.tel-tabla .tel-acc{ white-space:nowrap; text-align:right; }
+.tel-tabla .btn{ margin-left:6px; }
+.tel-fila{ display:grid; grid-template-columns:1.6fr 1fr 1.4fr; gap:10px; }
+@media(max-width:760px){ .tel-fila{ grid-template-columns:1fr; } }
 .wa-num.ok{ color:var(--ok); }
 .wa-num.err{ color:var(--danger); }
 
@@ -603,7 +621,7 @@ textarea.drop-target{
       </div>
     </div>
     <div class="header-actions">
-      <span class="version-badge">PJLR · V30/12.3</span>
+      <span class="version-badge">PJLR · V30/12.4</span>
       <button class="btn btn-icon" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
     </div>
   </div>
@@ -873,7 +891,7 @@ textarea.drop-target{
           <div class="wa-row">
             <input id="waTelefono" type="tel" inputmode="tel" autocomplete="off"
                    placeholder="Ej.: 612 345 678 o +34 612 345 678"
-                   oninput="previsualizarTelefonoWA()"
+                   oninput="telefonoEscrito()"
                    onkeydown="if(event.key==='Enter'){event.preventDefault();enviarWhatsApp();}">
             <select id="waModo" title="Cómo abrir WhatsApp" onchange="guardarModoWA()">
               <option value="desktop">WhatsApp Escritorio</option>
@@ -884,6 +902,14 @@ textarea.drop-target{
             </button>
           </div>
           <div id="waNum" class="wa-num"></div>
+          <div class="wa-row" style="margin-top:8px">
+            <input id="waNombre" autocomplete="off" style="font-family:inherit;flex-basis:100%" aria-label="A nombre de quién está el teléfono"
+                   placeholder="A nombre de… (vacío = el cliente)" oninput="delete this.dataset.tel; actualizarRegistroEnvio()">
+            <button type="button" class="btn btn-sm" onclick="guardarTelefonoEnvio()" title="Guarda el teléfono y su nombre sin enviar nada"><span>💾</span> Guardar teléfono</button>
+            <button type="button" class="btn btn-sm" onclick="verRegistro()"><span>📇</span> Ver registro</button>
+          </div>
+          <div id="waReg" class="wa-num wa-reg" aria-live="polite"></div>
+          <div id="waSug" class="wa-sug var-chips"></div>
           <!-- PDF de la factura cargada, para mandarlo con el mensaje -->
           <div id="waPdf" class="wa-pdf hidden">
             <div class="wa-row">
@@ -901,7 +927,8 @@ textarea.drop-target{
           </div>
           <div class="helper">
             Abre el chat del cliente con el mensaje ya escrito (con las negritas *); solo queda pulsar <b>Enviar</b> en WhatsApp.
-            Si el número no lleva prefijo se añade <b>+34</b>. Si lo deja vacío, WhatsApp le pedirá elegir el contacto.
+            Si el número no lleva prefijo se añade <b>+34</b>. Si lo deja vacío, WhatsApp le pedirá elegir el contacto.<br>
+            Al enviar o copiar, el teléfono se guarda en el registro. Para recuperarlo, escriba aquí parte del nombre o del número.
           </div>
         </div>
 
@@ -969,6 +996,9 @@ textarea.drop-target{
       </button>
       <button class="tab-btn" onclick="switchTab('plantillas')" id="tabPlantillas">
         💬 Tipos personalizados
+      </button>
+      <button class="tab-btn" onclick="switchTab('telefonos')" id="tabTelefonos">
+        📇 Teléfonos
       </button>
     </div>
 
@@ -1067,6 +1097,48 @@ textarea.drop-target{
       <label class="field-label">Tipos personalizados guardados</label>
       <select id="listaPlantillas" size="5" onchange="cargarPlantillaSeleccionada()"></select>
     </div>
+
+    <!-- TAB: TELÉFONOS -->
+    <div id="panelTelefonos" class="tab-panel">
+      <div class="form-group">
+        <label class="field-label" for="telBuscar">Buscar por nombre o teléfono</label>
+        <input id="telBuscar" type="search" autocomplete="off" placeholder="Ej.: perez ana, o 612 345" oninput="refrescarTelefonos()">
+      </div>
+      <div class="tel-scroll" id="telScroll">
+        <table class="tel-tabla">
+          <thead><tr><th>Nombre</th><th>Teléfono</th><th>Nota</th><th>Último uso</th><th></th></tr></thead>
+          <tbody id="telFilas"></tbody>
+        </table>
+      </div>
+      <div class="helper" id="telResumen" aria-live="polite"></div>
+
+      <hr class="divider">
+      <div class="tel-fila">
+        <div class="form-group" style="margin:0">
+          <label class="field-label" for="telNombre">Nombre</label>
+          <input id="telNombre" autocomplete="off" placeholder="APELLIDOS, NOMBRE">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="field-label" for="telNumero">Teléfono</label>
+          <input id="telNumero" type="tel" autocomplete="off" placeholder="612 345 678">
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="field-label" for="telNota">Nota (opcional)</label>
+          <input id="telNota" autocomplete="off" placeholder="Ej.: asesoría, hijo del cliente">
+        </div>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-primary btn-sm" onclick="guardarTelefonoFicha()" id="telGuardar">💾 Añadir teléfono</button>
+        <button class="btn btn-sm hidden" onclick="vaciarFichaTelefono()" id="telCancelar">✕ Cancelar cambios</button>
+        <button class="btn btn-sm" onclick="exportarTelefonos()">⬆ Exportar .json</button>
+        <button class="btn btn-sm" onclick="document.getElementById('fileImportTel').click()">⬇ Importar .json</button>
+        <input id="fileImportTel" type="file" accept="application/json,.json" style="display:none" onchange="importarTelefonos(event)">
+      </div>
+      <div class="helper">
+        El registro se guarda solo en este navegador y en este ordenador; no se sube a internet. Expórtelo de vez en cuando como copia de seguridad o para llevarlo a otro equipo.
+        Al importar, los teléfonos se suman a los que ya hay.
+      </div>
+    </div>
   </div>
 
   <!-- FOOTER -->
@@ -1097,7 +1169,7 @@ function toggleTheme(){
 
 /* ===================== TABS ===================== */
 function switchTab(tab){
-  ["cuentas","plantillas"].forEach(t=>{
+  ["cuentas","plantillas","telefonos"].forEach(t=>{
     document.getElementById("panel" + t.charAt(0).toUpperCase() + t.slice(1))
       .classList.toggle("active", t === tab);
     document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1))
@@ -1728,6 +1800,7 @@ function ajustarFormulario(){
     if(!otroNecesita("NUM"))   document.getElementById("lblNum").textContent   = "Nº escritura / protocolo (opcional)";
   }
   document.getElementById("bloqueCuentaLiquidacion").style.display = tipos.includes("5") ? "" : "none";
+  actualizarRegistroEnvio();
 
   const ayuda = document.getElementById("avisosExtraHelp");
   ayuda.classList.toggle("hidden", !varios);
@@ -2002,9 +2075,10 @@ function generar(){
 function limpiar(){
   ["fecha","num","concepto","cliente","importeFactura","importeImpuesto",
    "importeTotal","textoLibre","importeLiquidacion","importeCustom","importeProvision",
-   "citaNombre","citaFecha","citaHora","waTelefono","correoDest"].forEach(id => {
+   "citaNombre","citaFecha","citaHora","waTelefono","waNombre","correoDest"].forEach(id => {
     const el = document.getElementById(id); if(el) el.value = "";
   });
+  delete document.getElementById("waNombre").dataset.tel;
   recogerCampos();
   document.getElementById("avisosExtra").innerHTML = "";
   document.getElementById("listaFacturas").innerHTML = "";
@@ -2027,6 +2101,7 @@ function copiar(conAsteriscos){
   const salida = document.getElementById("salida");
   if(!salida.value){ showToast("⚠️ El SMS está vacío","Genera el SMS primero"); return; }
   const texto = conAsteriscos ? salida.value : salida.value.replace(/\*/g,"");
+  anotarTelefonoUsado();
   navigator.clipboard.writeText(texto).then(()=>{
     const ok = document.getElementById("copyOk");
     ok.classList.add("visible");
@@ -2093,9 +2168,13 @@ function normalizarTelefonoWA(valor){
 function previsualizarTelefonoWA(){
   const el = document.getElementById("waNum");
   if(!el) return;
+  actualizarRegistroEnvio();
   const r = normalizarTelefonoWA(document.getElementById("waTelefono").value);
   el.classList.remove("ok","err");
-  if(!r.ok){ el.textContent = "⚠ " + r.error; el.classList.add("err"); }
+  if(/\p{L}/u.test(document.getElementById("waTelefono").value)){
+    el.textContent = document.getElementById("waSug").childElementCount ? "Elija el contacto:" : "No hay ese nombre en el registro";
+  }
+  else if(!r.ok){ el.textContent = "⚠ " + r.error; el.classList.add("err"); }
   else if(r.numero){ el.textContent = "Se enviará a " + r.visible; el.classList.add("ok"); }
   else el.textContent = "";
 }
@@ -2170,6 +2249,7 @@ async function ponerEnChat(){
   window.addEventListener("blur", alSalir, {once:true});
   window.location.href = AYUDANTE_WA.enlace;
   showToast("📎 Abriendo el chat", "Con " + tel.visible);
+  anotarTelefonoUsado();
   setTimeout(() => {
     window.removeEventListener("blur", alSalir);
     if(abierto || !document.hasFocus()) return;
@@ -2201,6 +2281,239 @@ function enviarWhatsApp(){
     window.open(url, "_blank", "noopener");
   }
   showToast("💬 Abriendo WhatsApp", r.numero ? "Chat con " + r.visible : "Elija el contacto en WhatsApp");
+  anotarTelefonoUsado();
+}
+
+/* ===================== REGISTRO DE TELÉFONOS =====================
+   Solo en localStorage y en la copia .json. Ficha: {tel (dígitos con prefijo), nombre, nota, usado (AAAA-MM-DD)}.
+   Un teléfono puede tener varios nombres y un nombre varios teléfonos: cada pareja es una ficha. */
+const TEL_KEY = "sms_telefonos_v1";
+const TEL_CONFIG = { maxSugerencias:6, maxFilas:300 };
+let telEditando = null;   // clave de la ficha que se está modificando
+
+/* "PÉREZ LÓPEZ, ANA" y "Ana Pérez López" son la misma persona */
+const palabrasNombre = n => sinTildes(n).split(/[^A-Z0-9]+/).filter(Boolean);
+const claveNombre = n => palabrasNombre(n).sort().join(" ");
+const claveTelefono = c => c.tel + "|" + claveNombre(c.nombre);
+const telVisible = tel => normalizarTelefonoWA("+" + tel).visible || "+" + tel;
+const fechaCorta = f => f ? f.split("-").reverse().join("/") : "";
+
+function normalizarContacto(c){
+  if(!c || typeof c !== "object") return null;
+  const nombre = String(c.nombre ?? "").trim().replace(/\s+/g, " ").toUpperCase();
+  const r = normalizarTelefonoWA("+" + String(c.tel ?? "").replace(/\D/g, ""));
+  if(!r.ok || !r.numero || !claveNombre(nombre)) return null;
+  const usado = /^\d{4}-\d{2}-\d{2}$/.test(c.usado) ? c.usado : "";
+  return {tel:r.numero, nombre, nota:String(c.nota ?? "").trim(), usado};
+}
+function cargarTelefonos(){
+  try{
+    const a = JSON.parse(localStorage.getItem(TEL_KEY) || "[]");
+    return Array.isArray(a) ? a.map(normalizarContacto).filter(Boolean) : [];
+  }catch(e){ return []; }
+}
+function guardarTelefonos(arr){
+  arr.sort((a, b) => a.nombre.localeCompare(b.nombre, "es", {sensitivity:"base"}) || a.tel.localeCompare(b.tel));
+  try{ localStorage.setItem(TEL_KEY, JSON.stringify(arr)); }
+  catch(e){ showToast("❌ No se ha podido guardar el teléfono","El navegador no deja guardar datos"); return false; }
+  refrescarTelefonos();
+  actualizarRegistroEnvio();
+  return true;
+}
+/* Añade la ficha o la une a la que ya tenga ese teléfono y nombre */
+function unirContacto(arr, c){
+  const i = arr.findIndex(x => claveTelefono(x) === claveTelefono(c));
+  if(i < 0){ arr.push(c); return; }
+  arr[i] = {...c, nota:c.nota || arr[i].nota, usado:c.usado > arr[i].usado ? c.usado : arr[i].usado};
+}
+/* Solo cifras: busca en el teléfono. Con letras: todas las palabras, en el nombre o la nota */
+function buscarTelefonos(texto){
+  const todos = cargarTelefonos(), t = String(texto || "").trim();
+  if(!t) return todos;
+  if(!/\p{L}/u.test(t)){
+    const d = t.replace(/\D/g, "").replace(/^00/, "");
+    return d ? todos.filter(c => c.tel.includes(d)) : [];
+  }
+  const ps = palabrasNombre(t);
+  return todos.filter(c => {
+    const donde = sinTildes(c.nombre + " " + c.nota) + " " + c.tel;
+    return ps.every(p => donde.includes(p));
+  });
+}
+
+/* — Junto al envío — */
+/* A quién corresponde el teléfono: lo escrito en «A nombre de» o, si está vacío, el cliente que se ve en el formulario */
+function nombreEnvio(){
+  const escrito = document.getElementById("waNombre").value.trim();
+  if(escrito) return {nombre:escrito, escrito:true};
+  const campo = ["cliente","citaNombre"].map(id => document.getElementById(id)).find(e => e.offsetParent && e.value.trim());
+  return {nombre:campo ? campo.value.trim() : "", escrito:false};
+}
+function telefonoEscrito(){
+  const n = document.getElementById("waNombre");
+  // El nombre vino del registro con otro teléfono: ya no vale
+  if(n.dataset.tel && normalizarTelefonoWA(document.getElementById("waTelefono").value).numero !== n.dataset.tel){
+    n.value = ""; delete n.dataset.tel;
+  }
+  previsualizarTelefonoWA();
+}
+function actualizarRegistroEnvio(){
+  const aviso = document.getElementById("waReg"), sug = document.getElementById("waSug");
+  const valor = document.getElementById("waTelefono").value.trim(), r = normalizarTelefonoWA(valor);
+  const {nombre, escrito} = nombreEnvio();
+  aviso.textContent = ""; aviso.classList.remove("err");
+  sug.textContent = "";
+
+  if(r.ok && r.numero){
+    const suyos = cargarTelefonos().filter(c => c.tel === r.numero);
+    const nombres = enumerar(suyos.map(c => c.nombre));
+    if(!suyos.length)
+      aviso.textContent = nombre ? `📇 Teléfono nuevo: se guardará a nombre de ${nombre.toUpperCase()}` : "📇 Teléfono nuevo: escriba el nombre para guardarlo en el registro";
+    else if(!nombre || suyos.some(c => claveNombre(c.nombre) === claveNombre(nombre)))
+      aviso.textContent = `📇 En el registro: ${nombres}`;
+    else {
+      aviso.classList.add("err");
+      aviso.textContent = `⚠ En el registro este teléfono es de ${nombres}. `
+        + (escrito ? `Se guardará también a nombre de ${nombre.toUpperCase()}.` : `Compruébelo; si también es de ${nombre.toUpperCase()}, pulse «Guardar teléfono».`);
+    }
+    return;
+  }
+  const texto = valor || nombre;
+  const minimo = /\p{L}/u.test(texto) ? 2 : 3;
+  if(texto.replace(/[^\p{L}\d]/gu, "").length < minimo) return;
+  buscarTelefonos(texto).sort((a, b) => b.usado.localeCompare(a.usado)).slice(0, TEL_CONFIG.maxSugerencias).forEach(c => {
+    const b = document.createElement("button"), n = document.createElement("span");
+    b.type = "button"; b.className = "var-chip";
+    b.title = c.nota || "Usar este teléfono";
+    n.textContent = telVisible(c.tel);
+    b.append(c.nombre + " ", n);
+    b.addEventListener("click", () => usarTelefono(c));
+    sug.appendChild(b);
+  });
+}
+function usarTelefono(c){
+  const n = document.getElementById("waNombre");
+  document.getElementById("waTelefono").value = telVisible(c.tel);
+  n.value = c.nombre; n.dataset.tel = c.tel;
+  previsualizarTelefonoWA();
+}
+/* Al enviar o copiar. Si el teléfono ya es de otra persona, no se le añade el cliente sin que se pida */
+function anotarTelefonoUsado(){
+  const r = normalizarTelefonoWA(document.getElementById("waTelefono").value);
+  if(!r.ok || !r.numero) return;
+  const {nombre, escrito} = nombreEnvio(), arr = cargarTelefonos();
+  const suyos = arr.filter(c => c.tel === r.numero), usado = hoyLocal();
+  const nuevo = normalizarContacto({tel:r.numero, nombre, usado});
+  const coincide = nuevo && suyos.some(c => claveTelefono(c) === claveTelefono(nuevo));
+  if(coincide) suyos.find(c => claveTelefono(c) === claveTelefono(nuevo)).usado = usado;
+  else if(nuevo && (escrito || !suyos.length)) arr.push(nuevo);
+  else if(suyos.length === 1) suyos[0].usado = usado;
+  else return;
+  guardarTelefonos(arr);
+}
+function guardarTelefonoEnvio(){
+  const r = normalizarTelefonoWA(document.getElementById("waTelefono").value);
+  if(!r.ok || !r.numero){
+    showToast("⚠️ Escriba el teléfono", r.error || ""); document.getElementById("waTelefono").focus(); return;
+  }
+  const c = normalizarContacto({tel:r.numero, nombre:nombreEnvio().nombre, usado:hoyLocal()});
+  if(!c){ showToast("⚠️ Falta el nombre","Escriba a nombre de quién está"); document.getElementById("waNombre").focus(); return; }
+  const arr = cargarTelefonos();
+  unirContacto(arr, c);
+  if(guardarTelefonos(arr)) showToast("✅ Teléfono guardado", r.visible);
+}
+function verRegistro(){
+  switchTab("telefonos");
+  document.getElementById("panelTelefonos").scrollIntoView({behavior:"smooth", block:"center"});
+  document.getElementById("telBuscar").focus({preventScroll:true});
+}
+
+/* — Pestaña Teléfonos — */
+function refrescarTelefonos(){
+  const q = document.getElementById("telBuscar").value, total = cargarTelefonos().length;
+  const lista = buscarTelefonos(q), filas = document.getElementById("telFilas");
+  filas.textContent = "";
+  lista.slice(0, TEL_CONFIG.maxFilas).forEach(c => {
+    const tr = document.createElement("tr");
+    [[c.nombre], [telVisible(c.tel), "tel-num"], [c.nota], [fechaCorta(c.usado), "tel-num"]].forEach(([t, clase]) => {
+      const td = document.createElement("td");
+      td.textContent = t; if(clase) td.className = clase;
+      tr.appendChild(td);
+    });
+    const acc = document.createElement("td");
+    acc.className = "tel-acc";
+    [["Usar", "Lo pone en el envío por WhatsApp", () => {
+        usarTelefono(c);
+        document.getElementById("waTelefono").scrollIntoView({behavior:"smooth", block:"center"});
+      }],
+     ["Editar", "Cambiar nombre, teléfono o nota", () => editarTelefono(c)],
+     ["Borrar", "Quitar del registro", () => borrarTelefono(c)]].forEach(([t, ayuda, accion]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn btn-sm"; b.textContent = t; b.title = ayuda;
+      b.addEventListener("click", accion);
+      acc.appendChild(b);
+    });
+    tr.appendChild(acc);
+    filas.appendChild(tr);
+  });
+  document.getElementById("telScroll").classList.toggle("hidden", !lista.length);
+  document.getElementById("telResumen").textContent =
+    !total ? "Todavía no hay teléfonos. Se irán guardando al enviar los mensajes; también puede añadirlos aquí debajo."
+    : !lista.length ? "Ningún teléfono coincide con la búsqueda."
+    : (q.trim() ? `${lista.length} de ${total}` : `${total}`) + (total === 1 ? " teléfono" : " teléfonos")
+      + (lista.length > TEL_CONFIG.maxFilas ? `; se muestran los ${TEL_CONFIG.maxFilas} primeros, afine la búsqueda` : "");
+}
+function vaciarFichaTelefono(){
+  telEditando = null;
+  ["telNombre","telNumero","telNota"].forEach(id => { document.getElementById(id).value = ""; });
+  document.getElementById("telGuardar").textContent = "💾 Añadir teléfono";
+  document.getElementById("telCancelar").classList.add("hidden");
+}
+function editarTelefono(c){
+  telEditando = claveTelefono(c);
+  document.getElementById("telNombre").value = c.nombre;
+  document.getElementById("telNumero").value = telVisible(c.tel);
+  document.getElementById("telNota").value   = c.nota;
+  document.getElementById("telGuardar").textContent = "💾 Guardar cambios";
+  document.getElementById("telCancelar").classList.remove("hidden");
+  document.getElementById("telNombre").focus();
+}
+function guardarTelefonoFicha(){
+  const r = normalizarTelefonoWA(document.getElementById("telNumero").value);
+  if(!r.ok || !r.numero){ showToast("⚠️ Teléfono no válido", r.error || "Escriba el número"); return; }
+  const c = normalizarContacto({tel:r.numero, nombre:document.getElementById("telNombre").value, nota:document.getElementById("telNota").value});
+  if(!c){ showToast("⚠️ Falta el nombre"); return; }
+  let arr = cargarTelefonos();
+  const antes = arr.find(x => claveTelefono(x) === telEditando);
+  if(antes){ c.usado = antes.usado; arr = arr.filter(x => x !== antes); }
+  unirContacto(arr, c);
+  if(!guardarTelefonos(arr)) return;
+  vaciarFichaTelefono();
+  showToast("✅ Teléfono guardado", r.visible);
+}
+function borrarTelefono(c){
+  if(!confirm(`¿Borrar del registro ${telVisible(c.tel)}, de ${c.nombre}?`)) return;
+  if(telEditando === claveTelefono(c)) vaciarFichaTelefono();
+  if(guardarTelefonos(cargarTelefonos().filter(x => claveTelefono(x) !== claveTelefono(c)))) showToast("🗑 Teléfono borrado");
+}
+function exportarTelefonos(){
+  const telefonos = cargarTelefonos();
+  if(!telefonos.length){ showToast("⚠️ El registro está vacío"); return; }
+  descargarJSON({version:1, exported_at:new Date().toISOString(), telefonos}, `telefonos_${hoyLocal()}.json`);
+  showToast("⬆ Exportado", `${telefonos.length} teléfono(s)`);
+}
+async function importarTelefonos(ev){
+  const file = ev.target.files[0];
+  if(!file) return;
+  try{
+    const d = JSON.parse(await file.text());
+    const nuevos = (Array.isArray(d?.telefonos) ? d.telefonos : []).map(normalizarContacto).filter(Boolean);
+    if(!nuevos.length){ showToast("❌ No se ha importado nada","El archivo no contiene un registro de teléfonos"); return; }
+    const arr = cargarTelefonos();
+    nuevos.forEach(c => unirContacto(arr, c));
+    if(guardarTelefonos(arr)) showToast("✅ Teléfonos importados", `${nuevos.length} en el archivo, ${arr.length} en el registro`);
+  }catch(e){ showToast("❌ Error al importar","El archivo no es un .json válido"); }
+  finally{ ev.target.value = ""; }
 }
 
 (function initWhatsApp(){
@@ -2716,9 +3029,9 @@ function aplicarFacturas(fs){
   // Reclamación, salvo que se haya elegido otro tipo que use los datos de la factura (el 1 es el que sale al abrir)
   if(varias || tipo === "1" || !camposDeTipo(tipo).datos.length) tipo = "9";
 
-  const clienteAntes = sinTildes(el("cliente").value.trim()), tel = el("waTelefono").value, dest = el("correoDest").value;
+  const clienteAntes = sinTildes(el("cliente").value.trim()), tel = el("waTelefono").value, waNom = el("waNombre").value, dest = el("correoDest").value;
   limpiar();
-  if(!clienteAntes || clienteAntes === sinTildes(f.cliente)){ el("waTelefono").value = tel; el("correoDest").value = dest; previsualizarTelefonoWA(); }
+  if(!clienteAntes || clienteAntes === sinTildes(f.cliente)){ el("waTelefono").value = tel; el("waNombre").value = waNom; el("correoDest").value = dest; previsualizarTelefonoWA(); }
 
   mostrarPDF([...new Set(fs.map(x => x.pdf))]);
 
@@ -2762,6 +3075,7 @@ function aplicarFacturas(fs){
 
   pintarFacturaLeida(fs, mismas ? cuentas[0].c : null, [...avisos]);
   usarTipoFactura(tipo);
+  actualizarRegistroEnvio();
 }
 
 function pintarFacturaLeida(fs, cta, avisos){
@@ -2904,6 +3218,11 @@ function configurarZonaFactura(){
 
   // Zona para arrastrar la factura
   configurarZonaFactura();
+
+  // Registro de teléfonos
+  ["cliente","citaNombre"].forEach(id => document.getElementById(id).addEventListener("input", actualizarRegistroEnvio));
+  window.addEventListener("storage", e => { if(e.key === TEL_KEY){ refrescarTelefonos(); actualizarRegistroEnvio(); } });
+  refrescarTelefonos();
 
   // Contador inicial
   actualizarContador();
