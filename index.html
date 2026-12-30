@@ -603,7 +603,7 @@ textarea.drop-target{
       </div>
     </div>
     <div class="header-actions">
-      <span class="version-badge">PJLR · V30/12.1</span>
+      <span class="version-badge">PJLR · V30/12.2</span>
       <button class="btn btn-icon" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
     </div>
   </div>
@@ -888,13 +888,15 @@ textarea.drop-target{
           <div id="waPdf" class="wa-pdf hidden">
             <div class="wa-row">
               <span id="waPdfFichas" class="var-chips"></span>
-              <button type="button" class="btn btn-sm" id="btnCompartirPdf" onclick="compartirPDF()">
-                <span>📎</span> Compartir PDF y mensaje
+              <button type="button" class="btn btn-wa btn-sm" onclick="ponerEnChat()" title="Necesita el ayudante instalado en este ordenador">
+                <span>📎</span> Poner PDF y texto en el chat
               </button>
             </div>
             <div class="helper">
-              Pulse <b>Enviar por WhatsApp</b> y, con el chat abierto, arrastre hasta él la ficha del PDF.
-              <span id="waPdfAyuda"><b>Compartir</b> abre el menú de Windows para elegir WhatsApp y el contacto; el mensaje queda copiado por si hay que pegarlo.</span>
+              Abre el chat del móvil indicado y pega el PDF y el texto. Compruebe el contacto y pulse <b>Enviar</b> en WhatsApp.
+              No toque el teclado ni el ratón mientras lo hace.<br>
+              Necesita WhatsApp para Windows y el <a href="instalador/Instalar%20Ayudante%20WhatsApp.cmd" download>ayudante de WhatsApp</a>, que se instala una vez en cada ordenador.
+              Sin él, pulse <b>Enviar por WhatsApp</b> y arrastre al chat la ficha del PDF.
             </div>
           </div>
           <div class="helper">
@@ -2130,18 +2132,49 @@ function mostrarPDF(archivos){
     f.addEventListener("dragend", () => { arrastrandoFicha = false; f.classList.remove("dragging"); });
     fichas.appendChild(f);
   });
-  const puede = !!(navigator.canShare && archivos.length && navigator.canShare({files:archivos}));
-  document.getElementById("btnCompartirPdf").classList.toggle("hidden", !puede);
-  document.getElementById("waPdfAyuda").classList.toggle("hidden", !puede);
   document.getElementById("waPdf").classList.toggle("hidden", !archivos.length);
 }
-function compartirPDF(){
-  const text = textoWhatsApp();
-  if(!text.trim()){ showToast("⚠️ El mensaje está vacío","Genera el SMS primero"); return; }
-  if(navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
-  navigator.share({files:pdfFactura.map(x => x.archivo), text}).catch(e => {
-    if(e.name !== "AbortError") showToast("❌ No se ha podido compartir","Arrastre el PDF al chat de WhatsApp");
+
+/* El ayudante instalado en Windows responde al enlace notariasms: y recoge los datos del portapapeles */
+const AYUDANTE_WA = { enlace:"notariasms://enviar", maxBytes:8 * 1024 * 1024 };
+function aBase64(archivo){
+  return new Promise((ok, mal) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result.slice(r.result.indexOf(",") + 1));
+    r.onerror = () => mal(r.error);
+    r.readAsDataURL(archivo);
   });
+}
+async function ponerEnChat(){
+  const texto = textoWhatsApp();
+  if(!texto.trim()){ showToast("⚠️ El mensaje está vacío","Genera el SMS primero"); return; }
+  const tel = normalizarTelefonoWA(document.getElementById("waTelefono").value);
+  if(!tel.ok || !tel.numero){
+    showToast("⚠️ Escriba el móvil del cliente", tel.error || "Hace falta para abrir su chat");
+    document.getElementById("waTelefono").focus();
+    return;
+  }
+  if(pdfFactura.reduce((n, x) => n + x.archivo.size, 0) > AYUDANTE_WA.maxBytes){
+    showToast("⚠️ El PDF es demasiado grande","Arrástrelo al chat"); return;
+  }
+  try{
+    const pdf = await Promise.all(pdfFactura.map(async x => ({nombre:x.archivo.name, datos:await aBase64(x.archivo)})));
+    await navigator.clipboard.writeText(JSON.stringify({notariasms:1, tel:tel.numero, texto, pdf}));
+  }catch(e){
+    showToast("❌ No se ha podido copiar","Permita el portapapeles o arrastre el PDF al chat"); return;
+  }
+  // Si nada toma el foco, el ayudante no está instalado: se deja copiado solo el texto
+  let abierto = false;
+  const alSalir = () => { abierto = true; };
+  window.addEventListener("blur", alSalir, {once:true});
+  window.location.href = AYUDANTE_WA.enlace;
+  showToast("📎 Abriendo el chat", "Con " + tel.visible);
+  setTimeout(() => {
+    window.removeEventListener("blur", alSalir);
+    if(abierto || !document.hasFocus()) return;
+    navigator.clipboard.writeText(texto).catch(() => {});
+    showToast("⚠️ No responde el ayudante","Instálelo en este ordenador o arrastre el PDF al chat");
+  }, 6000);
 }
 
 function enviarWhatsApp(){
