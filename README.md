@@ -22,6 +22,7 @@ No instala programas ni necesita permisos de administrador. Para quitarlo: `Desi
 
 | Versión | Cambios |
 |---|---|
+| PJLR · V30/12.3 | El texto de WhatsApp y correo de la reclamación avisa de que, una vez liquidada la factura, se puede pasar a retirar la documentación/escritura. |
 | PJLR · V30/12.2 | **Poner PDF y texto en el chat**: con el *ayudante de WhatsApp* instalado, abre el chat del móvil indicado y pega la factura y el mensaje; solo queda pulsar Enviar. |
 | PJLR · V30/12.1 | **PDF junto al mensaje de WhatsApp**: la factura cargada aparece como una ficha que se arrastra al chat, y *Compartir PDF y mensaje* la envía con el menú de Windows. |
 | PJLR · V30/12.0 | **Arrastrar la factura en PDF**: rellena cliente, nº de protocolo, fecha, concepto, nº de factura, importe y cuenta del notario, y genera el SMS. El PDF se lee en el propio equipo. Por defecto prepara una reclamación (tipo 9), que ahora incluye también el protocolo y el notario; admite varias facturas del mismo cliente a la vez. El tipo 9 prepara además el texto para **WhatsApp y correo** (con asunto) y la **nota para el expediente de AGN**. |

@@ -603,7 +603,7 @@ textarea.drop-target{
       </div>
     </div>
     <div class="header-actions">
-      <span class="version-badge">PJLR · V30/12.2</span>
+      <span class="version-badge">PJLR · V30/12.3</span>
       <button class="btn btn-icon" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
     </div>
   </div>
@@ -1916,7 +1916,8 @@ function redactarCorreo(cliente, fs, cta){
     `Le remitimos la/s factura/s ${nums}${conProt ? ` correspondiente${una ? "" : "s"} ${pl("al protocolo", "a los protocolos")} *${enumerar(prots)}*` : ""}`
       + `${notario.nombre ? `, por los servicios prestados por el notario ${notario.nombre}` : ""}. `
       + (una ? "Dicha factura se encuentra" : "Dichas facturas se encuentran")
-      + ` actualmente pendiente${una ? "" : "s"} de abono, por lo que le agradeceríamos que procedieran a su regularización a la mayor brevedad posible.`,
+      + ` actualmente pendiente${una ? "" : "s"} de abono, por lo que le agradeceríamos que procedieran a su regularización a la mayor brevedad posible.`
+      + ` Una vez ${una ? "liquidada" : "liquidadas"}, podrá pasar a retirar la documentación/escritura.`,
     "",
     "*Importes pendientes:*",
     ...fs.map(x => `      Factura nº ${num(x)} ............... *${eur(x.importe)}*`),
