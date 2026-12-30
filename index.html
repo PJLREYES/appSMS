@@ -474,9 +474,33 @@ select[size] option:checked{ background:var(--accentBg); color:var(--accent); }
 
 /* ─── HIDDEN ─── */
 .hidden{ display:none !important; }
-.fila-factura{ display:grid; grid-template-columns:1.2fr 1fr 1fr auto; gap:8px; align-items:center; margin-bottom:8px; }
+.fila-factura{ display:grid; grid-template-columns:1.2fr 1fr 1.1fr 1fr auto; gap:8px; align-items:center; margin-bottom:8px; }
 .fila-factura input{ min-width:0; }
 @media(max-width:480px){ .fila-factura{ grid-template-columns:1fr 1fr; padding-bottom:8px; border-bottom:1px solid var(--border); } }
+
+/* ─── ARRASTRAR FACTURA ─── */
+.zona-factura{
+  display:block; width:100%; margin-bottom:16px; padding:14px 16px;
+  border:2px dashed var(--border2); border-radius:var(--radius2);
+  background:var(--surface2); color:var(--text2);
+  font:500 13.5px 'DM Sans',sans-serif; line-height:1.5; text-align:center; cursor:pointer;
+  transition:border-color .15s, background .15s;
+}
+.zona-factura b{ color:var(--accent); }
+.zona-factura small{ display:block; color:var(--text3); font-size:12px; font-weight:400; }
+.zona-factura:hover, .zona-factura:focus-visible, .arrastrando .zona-factura{ border-color:var(--accent2); background:var(--accentBg); outline:none; }
+.arrastrando .zona-factura{ box-shadow:0 0 0 4px rgba(196,154,84,.30); }
+.factura-leida{
+  margin:-4px 0 16px; padding:12px 14px;
+  border:1px solid var(--border); border-left:3px solid var(--accent3); border-radius:var(--radius2);
+  font-size:13px; line-height:1.6; color:var(--text2);
+}
+.factura-leida b{ color:var(--text); }
+.factura-avisos{ margin-top:6px; color:var(--danger); font-weight:600; }
+.factura-tipos{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+
+.correo-box{ margin:0 0 16px; padding:14px; border:1px solid var(--border); border-left:3px solid var(--accent3); border-radius:var(--radius2); }
+#correoTexto{ min-height:300px; }
 
 /* ─── SECTION SPACING ─── */
 .section-gap{ margin-top:18px; }
@@ -577,7 +601,7 @@ textarea.drop-target{
       </div>
     </div>
     <div class="header-actions">
-      <span class="version-badge">PJLR · V29/12.2</span>
+      <span class="version-badge">PJLR · V30/12.0</span>
       <button class="btn btn-icon" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
     </div>
   </div>
@@ -595,6 +619,14 @@ textarea.drop-target{
         <span class="card-hint">Selecciona el tipo y rellena los campos</span>
       </div>
       <div class="card-body">
+
+        <!-- FACTURA EN PDF: rellena el formulario y genera el SMS -->
+        <button type="button" class="zona-factura" id="zonaFactura">
+          📄 <b>Arrastre aquí la factura en PDF</b> o haga clic para elegirla
+          <small>Se lee en este equipo, no se envía a internet. Para reclamar varias del mismo cliente, suéltelas juntas.</small>
+        </button>
+        <input id="fileFactura" type="file" accept="application/pdf,.pdf" multiple style="display:none">
+        <div id="facturaLeida" class="factura-leida hidden" aria-live="polite"></div>
 
         <!-- AVISOS: cada uno con su tipo y, debajo, sus propios campos -->
         <div id="avisos">
@@ -748,7 +780,7 @@ textarea.drop-target{
             <button type="button" class="btn btn-sm" onclick="anadirFactura(true)">
               <span>➕</span> Añadir otra factura
             </button>
-            <div class="helper">La fecha es opcional. Las filas vacías no se tienen en cuenta.</div>
+            <div class="helper">El protocolo y la fecha son opcionales. Las filas vacías no se tienen en cuenta.</div>
           </div>
           <div class="form-group">
             <label class="field-label">Total pendiente (€)</label>
@@ -866,6 +898,32 @@ textarea.drop-target{
           <div class="char-row">
             <span class="char-count" id="charCount">0 caracteres</span>
             <span class="sms-parts" id="smsParts"></span>
+          </div>
+        </div>
+
+        <!-- MISMO AVISO CON EL FORMATO DEL CORREO (reclamación de facturas) -->
+        <div id="bloqueCorreo" class="correo-box hidden">
+          <div class="form-group">
+            <label class="field-label" for="correoTexto">WhatsApp y correo</label>
+            <textarea id="correoTexto"></textarea>
+            <div class="helper"><b>Enviar por WhatsApp</b> usa este texto. En el correo se pega con las negritas y sin asteriscos.</div>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="correoAsunto">Asunto del correo</label>
+            <input id="correoAsunto">
+          </div>
+          <div class="action-row" style="margin:0 0 14px">
+            <button type="button" class="btn btn-sm" onclick="copiarCorreo()"><span>✉️</span> Copiar correo</button>
+            <button type="button" class="btn btn-sm" onclick="copiarTexto(document.getElementById('correoAsunto').value)"><span>📄</span> Copiar asunto</button>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="correoDest">Destinatario del correo</label>
+            <input id="correoDest" autocomplete="off" placeholder="Nombre &lt;correo@ejemplo.es&gt;" oninput="actualizarNotaAGN()">
+          </div>
+          <label class="field-label" for="notaAGN">Nota para el expediente de AGN</label>
+          <div class="wa-row">
+            <input id="notaAGN" readonly placeholder="Escriba el destinatario del correo">
+            <button type="button" class="btn btn-sm" onclick="copiarTexto(document.getElementById('notaAGN').value)"><span>📋</span> Copiar nota</button>
           </div>
         </div>
 
@@ -1072,6 +1130,15 @@ function notarioPorAlias(alias){
   if(a.startsWith("IMM")) return "Inmaculada Mateos Martel";
   if(a.startsWith("MAG")) return "Mª de los Ángeles García Ortiz";
   return "";
+}
+/* Notario como figura en el correo y comienzo de su nº de protocolo completo (OR.02.26.00123 = OR.02 + año + nº).
+   Sin "protocolo", el correo lleva el nº tal como está en la factura. */
+const NOTARIOS_CORREO = {
+  MAG: {nombre:"GARCIA ORTIZ, MARIA DE LOS ANGELES", protocolo:"OR.02"},
+  IMM: {nombre:"MATEOS MARTEL, INMACULADA", protocolo:""}   // PENDIENTE DE CONFIRMAR su comienzo
+};
+function notarioCorreo(alias){
+  return NOTARIOS_CORREO[(alias || "").toUpperCase().slice(0,3)] || {nombre:"", protocolo:""};
 }
 function actualizarAvisoCuenta(selectEl, avisoEl, showPopup){
   if(!selectEl || !avisoEl) return;
@@ -1440,6 +1507,7 @@ function anadirFactura(enfocar){
   const fila = document.createElement("div");
   fila.className = "fila-factura";
   fila.innerHTML = '<input class="fac-num" placeholder="Nº factura" aria-label="Nº de factura">'
+    + '<input class="fac-prot" placeholder="Protocolo" aria-label="Nº de protocolo (opcional)">'
     + '<input class="fac-fecha" placeholder="Fecha" aria-label="Fecha de la factura (opcional)">'
     + '<input class="fac-importe" placeholder="Importe €" aria-label="Importe de la factura">'
     + '<button type="button" class="btn btn-icon" title="Quitar esta factura" aria-label="Quitar esta factura">✕</button>';
@@ -1457,8 +1525,8 @@ function anadirFactura(enfocar){
 function leerFacturas(){
   return [...document.querySelectorAll(".fila-factura")].map(fila => {
     const v = c => fila.querySelector(c).value.trim().toUpperCase();
-    return {num:v(".fac-num"), fecha:v(".fac-fecha"), importeTxt:v(".fac-importe"), importe:normalizarNumero(v(".fac-importe"))};
-  }).filter(x => x.num || x.fecha || x.importeTxt);
+    return {firma:fila.dataset.firma || "", num:v(".fac-num"), prot:v(".fac-prot"), fecha:v(".fac-fecha"), importeTxt:v(".fac-importe"), importe:normalizarNumero(v(".fac-importe"))};
+  }).filter(x => x.num || x.prot || x.fecha || x.importeTxt);
 }
 function sumarFacturas(facturas){ return facturas.reduce((s, x) => s + x.importe, 0); }
 function calcularTotalFacturas(){
@@ -1741,12 +1809,19 @@ function redactarAviso(t, ctx){
     const una    = fs.length === 1;
     const inicio = ctx.primero ? "Le recordamos" : "Asimismo, le recordamos";
     const total  = formatearNumero(sumarFacturas(fs));
-    const datos  = x => `Num. *${x.num}*${x.fecha ? ` de fecha ${x.fecha}` : ""}`;
+    const datos  = x => `Num. *${x.num}*${x.fecha ? ` de fecha ${x.fecha}` : ""}${x.prot ? `, correspondiente al protocolo *${x.prot}*` : ""}`;
+    const notario = notarioPorAlias(cta.alias);
+    const emisor  = notario ? ` de la Notaría de ${notario}` : "";
+    // Como en el correo de reclamación: se indica el protocolo; si falta alguno, el nº de factura
+    const protocolos = [...new Set(fs.map(x => x.prot))];
+    const referencia = protocolos.every(Boolean)
+      ? `${protocolos.length === 1 ? "el nº de protocolo" : "los nº de protocolo"} *${enumerar(protocolos)}*`
+      : `${una ? "el nº de factura" : "los nº de factura"} *${enumerar(fs.map(x => x.num))}*`;
     const deuda  = una
-      ? `consta pendiente de pago la factura ${datos(fs[0])}, por importe de: *${total} Eu.*`
-      : `constan pendientes de pago las facturas ${enumerar(fs.map(x => `${datos(x)} (${formatearNumero(x.importe)} Eu.)`))}, por un importe total de: *${total} Eu.*`;
-    return {cuenta:cta,
-      texto:`${inicio} que, a nombre de: *${cl}*, ${deuda} El pago lo puede realizar mediante transferencia bancaria a la cuenta del *${cta.banco} nº: ${cta.iban}* indicando ${una ? "el nº de factura" : "los nº de factura"} *${enumerar(fs.map(x => x.num))}*. Si ya ha realizado el pago, le rogamos que no tenga en cuenta este mensaje.`};
+      ? `consta pendiente de pago la factura${emisor} ${datos(fs[0])}, por importe de: *${total} Eu.*`
+      : `constan pendientes de pago las facturas${emisor} ${enumerar(fs.map(x => `${datos(x)} (${formatearNumero(x.importe)} Eu.)`))}, por un importe total de: *${total} Eu.*`;
+    return {cuenta:cta, correo:redactarCorreo(cl, fs, cta),
+      texto:`${inicio} que, a nombre de: *${cl}*, ${deuda} El pago lo puede realizar mediante transferencia bancaria a la cuenta del *${cta.banco} nº: ${cta.iban}* indicando ${referencia}. Si ya ha realizado el pago, le rogamos que no tenga en cuenta este mensaje.`};
   }
 
   /* — Datos de la escritura: 1, 2, 4, 5 y 8 — */
@@ -1806,6 +1881,71 @@ function redactarAviso(t, ctx){
     texto:`${retirada} Siendo el importe de ${tipo} de: *${i} Eu.* El pago lo puede realizar mediante transferencia a la cuenta del *${cta.banco} nº: ${cta.iban}*.`};
 }
 
+/* Reclamación con el formato del correo de la Notaría (vale también para WhatsApp) */
+function redactarCorreo(cliente, fs, cta){
+  const notario = notarioCorreo(cta.alias), una = fs.length === 1;
+  const num  = x => x.num.replace(/\s*\/\s*/g, " / ");
+  const eur  = n => `${formatearNumero(n)}€`;
+  const prot = x => {
+    const anio = /\d{2}$/.exec(x.firma || x.fecha);
+    return /^\d{1,5}$/.test(x.prot) && notario.protocolo && anio
+      ? `${notario.protocolo}.${anio[0]}.${x.prot.padStart(5, "0")}` : x.prot;
+  };
+  const prots = [...new Set(fs.map(prot))], conProt = prots.every(Boolean), nums = enumerar(fs.map(num));
+  const total = eur(sumarFacturas(fs));
+  const pl = (a, b) => prots.length === 1 ? a : b;
+  const texto = [
+    `Estimado/a *${cliente},*`,
+    `Le remitimos la/s factura/s ${nums}${conProt ? ` correspondiente${una ? "" : "s"} ${pl("al protocolo", "a los protocolos")} *${enumerar(prots)}*` : ""}`
+      + `${notario.nombre ? `, por los servicios prestados por el notario ${notario.nombre}` : ""}. `
+      + (una ? "Dicha factura se encuentra" : "Dichas facturas se encuentran")
+      + ` actualmente pendiente${una ? "" : "s"} de abono, por lo que le agradeceríamos que procedieran a su regularización a la mayor brevedad posible.`,
+    "",
+    "*Importes pendientes:*",
+    ...fs.map(x => `      Factura nº ${num(x)} ............... *${eur(x.importe)}*`),
+    ...(una ? [] : [`      Total ............... *${total}*`]),
+    "",
+    `El pago lo puede realizar mediante transferencia bancaria a la cuenta del ${cta.banco} nº *${cta.iban}* indicando `
+      + (conProt ? `${pl("el nº de protocolo", "los nº de protocolo")}, *${enumerar(prots)}*.` : `${una ? "el nº de factura" : "los nº de factura"}, *${nums}*.`),
+    "Para más información, puede visitar nuestra página web en: https://notariadeecija.es/",
+    "Atentamente,"
+  ].join("\n");
+  const asunto = `Factura${una ? "" : "s"} ${nums}${conProt ? ` (${prots.join(", ")})` : ""}`
+    + `${notario.nombre ? `, notario ${notario.nombre}` : ""} | ${una ? "Factura" : "Total"}: ${total} |`;
+  return {asunto, texto};
+}
+
+function mostrarCorreo(correo){
+  document.getElementById("bloqueCorreo").classList.toggle("hidden", !correo);
+  document.getElementById("correoTexto").value  = correo ? correo.texto : "";
+  document.getElementById("correoAsunto").value = correo ? correo.asunto : "";
+  actualizarNotaAGN();
+}
+function actualizarNotaAGN(){
+  const d = document.getElementById("correoDest").value.trim().replace(/;$/, "");
+  const n = leerFacturas().length;
+  document.getElementById("notaAGN").value = d ? `e-mail a: ${d} envio de Factura${n > 1 ? "s" : ""}` : "";
+}
+function copiarTexto(texto){
+  if(!texto){ showToast("⚠️ No hay nada que copiar"); return; }
+  navigator.clipboard.writeText(texto)
+    .then(() => showToast("📋 Copiado"))
+    .catch(() => showToast("❌ No se ha podido copiar","Selecciónelo y pulse Ctrl+C"));
+}
+/* Copia el cuerpo con negritas para pegarlo en Outlook */
+function copiarCorreo(){
+  const txt = document.getElementById("correoTexto").value, plano = txt.replace(/\*/g, "");
+  if(!txt || !window.ClipboardItem){ copiarTexto(plano); return; }
+  const html = '<div style="font-family:Calibri,sans-serif;font-size:11pt">' + txt
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/\*(.*?)\*/g,"<b>$1</b>").replace(/^ +/gm, e => "&nbsp;".repeat(e.length))
+    .replace(/https:\/\/\S+/g, u => `<a href="${u}">${u}</a>`).replace(/\n/g,"<br>") + "</div>";
+  navigator.clipboard.write([new ClipboardItem({
+    "text/html":  new Blob([html],  {type:"text/html"}),
+    "text/plain": new Blob([plano], {type:"text/plain"})
+  })]).then(() => showToast("📋 Correo copiado","Péguelo en Outlook con Ctrl+V")).catch(() => copiarTexto(plano));
+}
+
 function generar(){
   if(selectsExtra().some(s => !s.value)){
     showToast("⚠️ Aviso añadido sin elegir","Elija el tipo o quítelo con ✕");
@@ -1814,7 +1954,7 @@ function generar(){
   const tipos  = tiposSeleccionados();
   const varios = tipos.length > 1;
   const partes = [], ibans = new Set();
-  let escrituraCitada = false;
+  let escrituraCitada = false, correo = null;
 
   for(const [pos, t] of tipos.entries()){
     const r = redactarAviso(t, {primero: partes.length === 0, escrituraCitada});
@@ -1825,6 +1965,7 @@ function generar(){
       return;
     }
     if(r.citaEscritura) escrituraCitada = true;
+    if(r.correo && !varios) correo = r.correo;
     if(r.cuenta) ibans.add(r.cuenta.iban);
     // Al unir avisos, cada uno debe cerrar su frase
     partes.push(varios && !/[.!?…:;]\*?$/.test(r.texto) ? r.texto + "." : r.texto);
@@ -1836,13 +1977,14 @@ function generar(){
   document.getElementById("salida").value = txt;
   actualizarContador();
   mostrarPreview(txt);
+  mostrarCorreo(correo);
 }
 
 /* ===================== LIMPIAR ===================== */
 function limpiar(){
   ["fecha","num","concepto","cliente","importeFactura","importeImpuesto",
    "importeTotal","textoLibre","importeLiquidacion","importeCustom","importeProvision",
-   "citaNombre","citaFecha","citaHora","waTelefono"].forEach(id => {
+   "citaNombre","citaFecha","citaHora","waTelefono","correoDest"].forEach(id => {
     const el = document.getElementById(id); if(el) el.value = "";
   });
   recogerCampos();
@@ -1857,6 +1999,8 @@ function limpiar(){
   ocultarPreview();
   previsualizarTelefonoWA();
   document.getElementById("copyOk").classList.remove("visible");
+  document.getElementById("facturaLeida").classList.add("hidden");
+  mostrarCorreo(null);
 }
 
 /* ===================== COPIAR ===================== */
@@ -1942,7 +2086,9 @@ function guardarModoWA(){
 }
 
 function enviarWhatsApp(){
-  const salida = document.getElementById("salida");
+  // La reclamación de facturas va por WhatsApp con el formato del correo
+  const conCorreo = !document.getElementById("bloqueCorreo").classList.contains("hidden");
+  const salida = document.getElementById(conCorreo ? "correoTexto" : "salida");
   if(!salida.value.trim()){ showToast("⚠️ El mensaje está vacío","Genera el SMS primero"); return; }
   const r = normalizarTelefonoWA(document.getElementById("waTelefono").value);
   if(!r.ok){
@@ -2086,6 +2232,520 @@ function configurarChipsVariables(){
   });
 }
 
+/* ===================== LECTOR DE PDF (sin dependencias) =====================
+   Extrae los textos con su posición. Solo PDF con texto (no escaneados ni protegidos). */
+function analizadorPDF(s, pos){
+  const casa = re => { re.lastIndex = pos; const m = re.exec(s); if(m) pos = re.lastIndex; return m; };
+  function literal(){
+    let out = "", nivel = 1; pos++;
+    while(pos < s.length){
+      const c = s[pos++];
+      if(c === "\\"){
+        const oct = casa(/[0-7]{1,3}/y);
+        if(oct){ out += String.fromCharCode(parseInt(oct[0], 8) & 255); continue; }
+        if(casa(/\r\n|\r|\n/y)) continue;
+        const e = s[pos++];
+        out += ({n:"\n", r:"\r", t:"\t", b:"\b", f:"\f"})[e] || e || "";
+        continue;
+      }
+      if(c === "(") nivel++;
+      if(c === ")" && --nivel === 0) break;
+      out += c;
+    }
+    return {txt:out};
+  }
+  function siguiente(){
+    casa(/(?:[\s\0]+|%[^\r\n]*)+/y);
+    if(pos >= s.length) return null;
+    let m;
+    if(casa(/<</y)){
+      const d = new Map();
+      for(;;){
+        const k = siguiente();
+        if(k === null || k.op === ">>") return {dic:d};
+        if(k.nombre === undefined) continue;
+        const v = siguiente();
+        if(v === null || v.op === ">>") return {dic:d};
+        d.set(k.nombre, v);
+      }
+    }
+    if(casa(/>>/y)) return {op:">>"};
+    if((m = casa(/<([0-9A-Fa-f\s]*)>/y))){
+      let h = m[1].replace(/\s/g,""); if(h.length % 2) h += "0";
+      return {txt:h.replace(/../g, x => String.fromCharCode(parseInt(x, 16)))};
+    }
+    if(s[pos] === "(") return literal();
+    if(casa(/\[/y)){
+      const a = [];
+      for(;;){ const v = siguiente(); if(v === null || v.op === "]") return a; a.push(v); }
+    }
+    if((m = casa(/\/([^\s\0()<>\[\]{}\/%]*)/y))) return {nombre:m[1]};
+    if((m = casa(/(\d+)\s+\d+\s+R(?![A-Za-z])/y))) return {ref:Number(m[1])};
+    if((m = casa(/[+-]?(?:\d+\.?\d*|\.\d+)(?![^\s\0()<>\[\]{}\/%])/y))) return Number(m[0]);
+    if((m = casa(/[^\s\0()<>\[\]{}\/%]+/y))) return {op:m[0]};
+    return {op:s[pos++]};
+  }
+  return {siguiente, casa, get pos(){ return pos; }, set pos(p){ pos = p; }};
+}
+
+function bytesATexto(b){
+  let s = "";
+  for(let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+  return s;
+}
+async function descomprimirPDF(b){
+  const lector = new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
+  let s = "";
+  try{
+    for(;;){ const {done, value} = await lector.read(); if(done) break; s += bytesATexto(value); }
+  }catch(e){ if(!s) throw e; }   // bytes sobrantes tras los datos: vale lo ya leído
+  return s;
+}
+
+/* CMap ToUnicode → {porCodigo, bytes por carácter} */
+function leerCMap(s){
+  const mapa = new Map(), num = t => [...t].reduce((n, c) => n * 256 + c.charCodeAt(0), 0);
+  const uni = t => { let r = ""; for(let i = 0; i + 1 < t.length; i += 2) r += String.fromCharCode(t.charCodeAt(i) * 256 + t.charCodeAt(i+1)); return r; };
+  const suma = (t, k) => t.slice(0, -1) + String.fromCharCode(t.charCodeAt(t.length - 1) + k);
+  const a = analizadorPDF(s, 0);
+  let pila = [], ancho = 0, v;
+  while((v = a.siguiente()) !== null){
+    if(v.op === undefined){ pila.push(v); continue; }
+    if(v.op === "endcodespacerange") pila.forEach(x => { if(x.txt) ancho = Math.max(ancho, x.txt.length); });
+    if(v.op === "endbfchar") for(let i = 0; i + 1 < pila.length; i += 2) mapa.set(num(pila[i].txt), uni(pila[i+1].txt || ""));
+    if(v.op === "endbfrange") for(let i = 0; i + 2 < pila.length; i += 3){
+      const ini = num(pila[i].txt), fin = Math.min(num(pila[i+1].txt), ini + 65535), d = pila[i+2];
+      for(let c = ini; c <= fin; c++){
+        if(Array.isArray(d)){ if(d[c-ini]) mapa.set(c, uni(d[c-ini].txt || "")); }
+        else mapa.set(c, suma(uni(d.txt), c - ini));
+      }
+    }
+    pila = [];
+  }
+  return {mapa, ancho};
+}
+
+/* Devuelve, por página, los segmentos de texto {x, x2, y, t} ordenados de arriba abajo */
+async function textosDePDF(buffer){
+  const bytes = new Uint8Array(buffer), s = bytesATexto(bytes), objs = new Map();
+  if(!s.slice(0, 1024).includes("%PDF-")) throw new Error("no es un PDF");
+  const reObj = /(\d+)\s+\d+\s+obj\b/g;
+  let m;
+  while((m = reObj.exec(s))){
+    const a = analizadorPDF(s, reObj.lastIndex), o = {val:a.siguiente()};
+    if(o.val && o.val.dic && a.casa(/\s*stream(?:\r\n|\n|\r)/y)){
+      o.ini = a.pos;
+      const len = o.val.dic.get("Length");
+      const directo = typeof len === "number" && /^\s*endstream/.test(s.substr(o.ini + len, 20));
+      o.fin = directo ? o.ini + len : s.indexOf("endstream", o.ini);
+      if(o.fin < 0) o.fin = s.length;
+      a.pos = o.fin;
+    }
+    objs.set(Number(m[1]), o);
+    reObj.lastIndex = Math.max(a.pos, reObj.lastIndex);
+  }
+  if(/\/Encrypt\s*(?:\d+\s+\d+\s+R|<<)/.test(s)) throw new Error("está protegido con contraseña o permisos");
+
+  const objeto = v => { const o = v && v.ref !== undefined ? objs.get(v.ref) : null; return o || {val:v && v.ref !== undefined ? null : v}; };
+  const res = v => { for(let i = 0; v && v.ref !== undefined && i < 20; i++) v = objeto(v).val; return v; };
+  const get = (d, k) => d && d.dic ? res(d.dic.get(k)) : undefined;
+  const flujo = async o => {
+    if(!o || o.ini === undefined) return "";
+    const f = [].concat(get(o.val, "Filter") || []).map(x => (res(x) || {}).nombre);
+    const datos = bytes.subarray(o.ini, o.fin);
+    if(!f.length) return bytesATexto(datos);
+    if(f.length === 1 && /^(FlateDecode|Fl)$/.test(f[0])) return descomprimirPDF(datos);
+    throw new Error("usa un formato que la aplicación no sabe leer");
+  };
+
+  // Objetos agrupados en flujos (PDF 1.5 o posterior)
+  for(const o of [...objs.values()]){
+    if((get(o.val, "Type") || {}).nombre !== "ObjStm") continue;
+    const c = await flujo(o), base = get(o.val, "First"), a = analizadorPDF(c, 0);
+    for(let i = 0, n = get(o.val, "N"); i < n; i++){
+      const num = a.siguiente(), desp = a.siguiente();
+      if(typeof num !== "number" || typeof desp !== "number") break;
+      if(!objs.has(num)) objs.set(num, {val:analizadorPDF(c, base + desp).siguiente()});
+    }
+  }
+
+  const fuentes = new Map();
+  async function fuente(dic){
+    if(fuentes.has(dic)) return fuentes.get(dic);
+    const tu = dic && dic.dic && dic.dic.get("ToUnicode");
+    const cm = tu ? leerCMap(await flujo(objeto(tu))) : {mapa:new Map(), ancho:0};
+    const compuesta = (get(dic, "Subtype") || {}).nombre === "Type0";
+    const anchos = new Map();
+    let defecto = 500;
+    if(compuesta){
+      const hija = res((get(dic, "DescendantFonts") || [])[0]);
+      defecto = get(hija, "DW") ?? 1000;
+      const w = (get(hija, "W") || []).map(res);
+      for(let i = 0; i < w.length;){
+        if(Array.isArray(w[i+1])){ w[i+1].forEach((x, k) => anchos.set(w[i] + k, res(x))); i += 2; }
+        else { for(let c = w[i]; c <= Math.min(w[i+1], w[i] + 65535); c++) anchos.set(c, w[i+2]); i += 3; }
+      }
+    } else {
+      const ini = get(dic, "FirstChar") || 0;
+      (get(dic, "Widths") || []).forEach((x, k) => anchos.set(ini + k, res(x)));
+    }
+    const paso = compuesta ? 2 : 1, ansi = new TextDecoder("windows-1252");
+    const f = txt => {
+      const r = [];
+      for(let i = 0; i + paso <= txt.length; i += paso){
+        const c = paso === 2 ? txt.charCodeAt(i) * 256 + txt.charCodeAt(i+1) : txt.charCodeAt(i);
+        const u = cm.mapa.has(c) ? cm.mapa.get(c) : compuesta ? "" : ansi.decode(new Uint8Array([c]));
+        r.push({u, w:(anchos.get(c) ?? defecto) / 1000, blanco:paso === 1 && c === 32});
+      }
+      return r;
+    };
+    fuentes.set(dic, f);
+    return f;
+  }
+
+  const por = (a, b) => [a[0]*b[0]+a[1]*b[2], a[0]*b[1]+a[1]*b[3], a[2]*b[0]+a[3]*b[2], a[2]*b[1]+a[3]*b[3], a[4]*b[0]+a[5]*b[2]+b[4], a[4]*b[1]+a[5]*b[3]+b[5]];
+  async function pintar(c, recursos, ctm, salida, nivel){
+    const a = analizadorPDF(c, 0), pila = [];
+    let args = [], v, tm = [1,0,0,1,0,0], tl = tm;
+    let e = {ctm, f:null, tam:1, tL:0, tc:0, tw:0, tz:1};
+    const mover = (x, y) => { tl = por([1,0,0,1,x,y], tl); tm = tl; };
+    const escribir = txt => {
+      if(!e.f) return;
+      let x = 0, ini = null, fin = 0, t = "", fuera = "";
+      for(const g of e.f(txt)){
+        const av = (g.w * e.tam + e.tc + (g.blanco ? e.tw : 0)) * e.tz;
+        if(g.u.trim()){ if(ini === null) ini = x; else t += fuera; fuera = ""; t += g.u; fin = x + g.w * e.tam * e.tz; }
+        else fuera += g.u;
+        x += av;
+      }
+      if(ini !== null){
+        const p = por(tm, e.ctm), esc = Math.hypot(p[0], p[1]);
+        salida.push({x:p[4] + ini*p[0], y:p[5] + ini*p[1], x2:p[4] + ini*p[0] + (fin-ini)*esc, tam:e.tam*esc, t});
+      }
+      tm = por([1,0,0,1,x,0], tm);
+    };
+    while((v = a.siguiente()) !== null){
+      if(v.op === undefined){ args.push(v); continue; }
+      const n = args;
+      args = [];
+      switch(v.op){
+        case "q": pila.push({...e}); break;
+        case "Q": if(pila.length) e = pila.pop(); break;
+        case "cm": if(n.length >= 6) e.ctm = por(n, e.ctm); break;
+        case "BT": tm = tl = [1,0,0,1,0,0]; break;
+        case "Tf": e.f = n[0] ? await fuente(get(get(recursos, "Font"), n[0].nombre)) : null; e.tam = n[1] || 1; break;
+        case "Tm": if(n.length >= 6) tm = tl = n; break;
+        case "Td": mover(n[0], n[1]); break;
+        case "TD": e.tL = -n[1]; mover(n[0], n[1]); break;
+        case "TL": e.tL = n[0]; break;
+        case "Tc": e.tc = n[0]; break;
+        case "Tw": e.tw = n[0]; break;
+        case "Tz": e.tz = n[0] / 100; break;
+        case "T*": mover(0, -e.tL); break;
+        case "Tj": escribir(n[0]?.txt || ""); break;
+        case "'": mover(0, -e.tL); escribir(n[0]?.txt || ""); break;
+        case '"': e.tw = n[0]; e.tc = n[1]; mover(0, -e.tL); escribir(n[2]?.txt || ""); break;
+        case "TJ": (Array.isArray(n[0]) ? n[0] : []).forEach(x => {
+          if(typeof x === "number") tm = por([1,0,0,1,-x/1000*e.tam*e.tz,0], tm); else escribir(x.txt || "");
+        }); break;
+        case "ID": { const m = /\sEI(?=\s|$)/g; m.lastIndex = a.pos; a.pos = m.exec(c) ? m.lastIndex : c.length; break; }
+        case "Do": {
+          const xo = get(recursos, "XObject"), o = xo && xo.dic && n[0] ? objeto(xo.dic.get(n[0].nombre)) : null;
+          if(o && (get(o.val, "Subtype") || {}).nombre === "Form" && nivel < 5){
+            const mt = get(o.val, "Matrix");
+            await pintar(await flujo(o), get(o.val, "Resources") || recursos, mt ? por(mt.map(res), e.ctm) : e.ctm, salida, nivel + 1);
+          }
+        }
+      }
+    }
+  }
+
+  const paginas = [], vistos = new Set();
+  async function recorrer(ref, recursos){
+    const nodo = res(ref);
+    if(!nodo || vistos.has(nodo)) return;
+    vistos.add(nodo);
+    recursos = get(nodo, "Resources") || recursos;
+    const hijos = get(nodo, "Kids");
+    if(hijos){ for(const h of hijos) await recorrer(h, recursos); return; }
+    let cont = nodo.dic.get("Contents");
+    if(Array.isArray(res(cont))) cont = res(cont); else cont = [cont];
+    let c = "";
+    for(const x of cont) c += await flujo(objeto(x)) + "\n";
+    const piezas = [];
+    await pintar(c, recursos, [1,0,0,1,0,0], piezas, 0);
+    paginas.push(unirPiezas(piezas));
+  }
+  const catalogo = [...objs.values()].map(o => o.val).filter(v => (get(v, "Type") || {}).nombre === "Catalog").pop();
+  if(!catalogo) throw new Error("el archivo está dañado");
+  await recorrer(catalogo.dic.get("Pages"), null);
+  return paginas;
+}
+
+/* Une las piezas contiguas de un mismo renglón; un hueco grande separa columnas */
+function unirPiezas(piezas){
+  piezas.sort((a, b) => Math.abs(a.y - b.y) > .6 ? b.y - a.y : a.x - b.x);
+  const seg = [];
+  for(const p of piezas){
+    const u = seg[seg.length - 1], hueco = u ? p.x - u.x2 : 0;
+    if(u && Math.abs(u.y - p.y) <= .6 && hueco < p.tam * 1.2 && hueco > -p.tam){
+      u.t += (hueco > p.tam * .15 ? " " : "") + p.t;
+      u.x2 = Math.max(u.x2, p.x2);
+    } else seg.push({...p});
+  }
+  return seg.map(x => ({...x, t:x.t.replace(/\s+/g," ").trim()}));
+}
+
+/* ===================== FACTURA → SMS ===================== */
+/* Rótulos del modelo de factura de la Notaría. Si cambia el programa de facturación, se ajustan aquí. */
+const ROTULOS_FACTURA = {
+  numero:     /^Factura\s*n[ºo°.]*\s*:/i,
+  protocolo:  /^N[ºo°.]*\s*(?:de\s+)?Protocolo\s*:/i,
+  fechaFirma: /^Fecha\s+(?:de\s+)?Firma\s*:/i,
+  fecha:      /^Fecha\s*:/i,
+  total:      /^TOTAL\s+FACTURA\s*:?/i,
+  nifCliente: /^N[ºo°.]*\s*Identificaci[oó]n\s*:/i,
+  nifNotario: /^NIF\s*:/i,
+  negocio:    /^NEGOCIO\s+JUR[IÍ]DICO/i,
+  honorarios: /^HONORARIOS\s+Y\s+SUPLIDOS/i,
+  revisar:    /retenci[oó]n|I\.?R\.?P\.?F|provisi[oó]n de fondos|entregas? a cuenta|rectificativa/i
+};
+const sinTildes = t => (t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
+const soloIban  = t => (t||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+
+/* Datos de una factura a partir de los segmentos de sus páginas */
+function interpretarFactura(paginas){
+  const R = ROTULOS_FACTURA, pag1 = paginas[0], todos = paginas.flat();
+  const id = pag1.find(s => R.nifCliente.test(s.t));
+  // Texto situado encima de un rótulo, en su misma columna (nombre de cliente o de notario)
+  const encima = r => r ? pag1.filter(s => s.y > r.y + 1 && s.y < r.y + 60 && Math.abs(s.x - r.x) < 6).map(s => s.t).join(" ") : "";
+  // Valor a la derecha de un rótulo, sin invadir la columna del cliente
+  const valor = (rotulo, formato, limite) => {
+    for(const pag of paginas) for(const r of pag){
+      if(!rotulo.test(r.t)) continue;
+      const junto = r.t.replace(rotulo, "").trim();
+      const lado = pag.filter(s => s !== r && s.x > r.x && Math.abs(s.y - r.y) <= 4 && (!limite || s.x < limite)).sort((a, b) => a.x - b.x)[0];
+      const m = formato.exec(junto || (lado ? lado.t : ""));
+      if(m) return m[0];
+    }
+    return "";
+  };
+  const col = id ? id.x - 5 : 0, FECHA = /\d{1,2}\/\d{1,2}\/\d{4}/;
+  const ini = pag1.findIndex(s => R.negocio.test(s.t)), fin = pag1.findIndex(s => R.honorarios.test(s.t));
+  // Cada negocio termina con su cuantía o reducción entre paréntesis, que no va en el SMS
+  const negocios = ini >= 0 && fin > ini
+    ? pag1.slice(ini + 1, fin).map(s => s.t).join(" ").split(/\([^()]*\)/).map(x => x.trim().toUpperCase()).filter(x => /[A-ZÁÉÍÓÚÑ]/.test(x)) : [];
+  const iban = /ES\d{2}(?:[\s.\-]*\d){20}/.exec(todos.map(s => s.t).join(" "));
+  const importe = normalizarNumero(valor(R.total, /-?\d[\d.]*,\d{2}/));
+  return {
+    numero:    valor(R.numero, /^[A-Z0-9][A-Z0-9\s\/.\-]*$/i, col).replace(/\s+/g,"").toUpperCase(),
+    fecha:     valor(R.fecha, FECHA, col),
+    fechaFirma:valor(R.fechaFirma, FECHA, col),
+    protocolo: valor(R.protocolo, /^\d[\d.\/\-]*/, col),
+    cliente:   encima(id).toUpperCase(),
+    notario:   encima(pag1.find(s => R.nifNotario.test(s.t))),
+    concepto:  [...new Set(negocios)].join(" / "),
+    importe:   importe > 0 ? importe : 0,
+    iban:      iban ? soloIban(iban[0]) : "",
+    revisar:   todos.some(s => R.revisar.test(s.t))
+  };
+}
+
+/* Un PDF puede traer varias facturas: cada nº nuevo abre otra */
+async function leerFacturasPDF(archivo){
+  if(archivo.size > 20 * 1024 * 1024) throw new Error("es demasiado grande");
+  const paginas = await textosDePDF(await archivo.arrayBuffer());
+  if(!paginas.some(p => p.length)) throw new Error("no contiene texto; parece escaneado");
+  const grupos = [];
+  let actual = null;
+  for(const p of paginas){
+    const num = p.length ? interpretarFactura([p]).numero : "";
+    if(!grupos.length || (num && num !== actual)){ grupos.push([p]); actual = num; }
+    else grupos[grupos.length - 1].push(p);
+  }
+  const fs = grupos.map(interpretarFactura).filter(f => f.numero || f.importe);
+  if(!fs.length) throw new Error("no se reconoce como factura de la Notaría");
+  return fs;
+}
+
+/* Cuenta activa de una factura: por su IBAN o, si no lo trae, por el notario emisor */
+function cuentaDeFactura(f){
+  const activas = cargarCuentas().map((c, i) => ({c, i})).filter(x => x.c.activa !== false);
+  const esDe = c => {
+    const ap = sinTildes(notarioPorAlias(c.alias)).split(" ").slice(-2).join(" ");
+    return !!ap && sinTildes(f.notario).includes(ap);
+  };
+  if(f.iban){
+    const x = activas.find(x => soloIban(x.c.iban) === f.iban);
+    if(!x) return {aviso:"La cuenta de la factura no está entre sus cuentas activas; elíjala a mano."};
+    const otro = f.notario && notarioPorAlias(x.c.alias) && !esDe(x.c);
+    return {idx:x.i, c:x.c, aviso:otro ? "La cuenta de la factura figura a nombre de otro notario; revísela." : ""};
+  }
+  const suyas = activas.filter(x => esDe(x.c));
+  return suyas.length === 1 ? {idx:suyas[0].i, c:suyas[0].c, aviso:""} : {aviso:"La factura no indica la cuenta; elíjala a mano."};
+}
+
+let lecturaFactura = 0;
+async function cargarArchivosFactura(archivos){
+  const turno = ++lecturaFactura;   // si se suelta otra mientras tanto, manda la última
+  const caja = document.getElementById("facturaLeida");
+  const fallo = txt => {
+    caja.textContent = "";
+    const d = document.createElement("div");
+    d.className = "factura-avisos"; d.style.marginTop = "0";
+    d.textContent = "⚠️ " + txt + " No se ha cambiado nada en el formulario.";
+    caja.appendChild(d);
+    caja.classList.remove("hidden");
+  };
+  if(typeof DecompressionStream === "undefined"){ fallo("Este navegador es antiguo y no puede leer la factura: actualice Chrome o Edge."); return; }
+  let fs = [];
+  for(const a of archivos){
+    try{ fs.push(...await leerFacturasPDF(a)); }
+    catch(e){
+      console.error(e);
+      if(turno === lecturaFactura) fallo(`No se ha podido leer «${a.name}»: ${e instanceof TypeError || e instanceof RangeError ? "el archivo está dañado o tiene un formato distinto" : e.message}.`);
+      return;
+    }
+  }
+  if(turno !== lecturaFactura) return;
+  // La misma factura soltada dos veces cuenta una
+  fs = fs.filter((f, i) => !f.numero || fs.findIndex(x => x.numero === f.numero) === i);
+  if(new Set(fs.map(f => sinTildes(f.cliente))).size > 1){ fallo("Las facturas son de clientes distintos; suéltelas por separado."); return; }
+  aplicarFacturas(fs);
+}
+
+/* Rellena el formulario (los datos anteriores se borran, para no mezclar clientes) y genera el SMS */
+function aplicarFacturas(fs){
+  const el = id => document.getElementById(id);
+  const f = fs[0], varias = fs.length > 1;
+  let tipo = el("tipoSMS").value;
+  // Reclamación, salvo que se haya elegido otro tipo que use los datos de la factura (el 1 es el que sale al abrir)
+  if(varias || tipo === "1" || !camposDeTipo(tipo).datos.length) tipo = "9";
+
+  const clienteAntes = sinTildes(el("cliente").value.trim()), tel = el("waTelefono").value, dest = el("correoDest").value;
+  limpiar();
+  if(!clienteAntes || clienteAntes === sinTildes(f.cliente)){ el("waTelefono").value = tel; el("correoDest").value = dest; previsualizarTelefonoWA(); }
+
+  const imp = x => x.importe ? formatearNumero(x.importe) : "";
+  el("cliente").value  = f.cliente;
+  if(!varias){
+    el("fecha").value    = f.fechaFirma;
+    el("num").value      = f.protocolo;
+    el("concepto").value = f.concepto;
+    el("importeFactura").value = el("importeCustom").value = imp(f);
+  }
+  el("tipoImporte").value = "NOTARIA";
+  ajustarImportes();
+  el("listaFacturas").innerHTML = "";
+  fs.forEach(x => {
+    anadirFactura();
+    const fila = el("listaFacturas").lastElementChild;
+    fila.querySelector(".fac-num").value     = x.numero;
+    fila.querySelector(".fac-prot").value    = x.protocolo;
+    fila.dataset.firma = x.fechaFirma;   // da el año del protocolo
+    fila.querySelector(".fac-fecha").value   = x.fecha;
+    fila.querySelector(".fac-importe").value = imp(x);
+  });
+  calcularTotalFacturas();
+
+  const cuentas = fs.map(cuentaDeFactura), avisos = new Set(cuentas.map(c => c.aviso).filter(Boolean));
+  const mismas = cuentas.every(c => c.idx === cuentas[0].idx);
+  if(!mismas) avisos.add("Las facturas llevan cuentas distintas; elija una o haga un SMS por cada una.");
+  const idx = mismas && cuentas[0].idx !== undefined ? String(cuentas[0].idx) : "";
+  [["cuenta","avisoCuenta"],["cuentaLiquidacion","avisoCuentaLiq"],["cuentaCustom","avisoCuentaCustom"],
+   ["cuentaProvision","avisoCuentaProv"],["cuentaFacturas","avisoCuentaFac"]].forEach(([s, a]) => {
+    el(s).value = idx;
+    actualizarAvisoCuenta(el(s), el(a), false);
+  });
+
+  const faltan = new Set();
+  fs.forEach(x => [["cliente","cliente"],["numero","nº de factura"],["importe","importe"]].forEach(([k, n]) => { if(!x[k]) faltan.add(n); }));
+  if(!varias) [["protocolo","nº de protocolo"],["fechaFirma","fecha de firma"],["concepto","concepto"]].forEach(([k, n]) => { if(!f[k]) faltan.add(n); });
+  if(faltan.size) avisos.add("No se ha encontrado en la factura: " + enumerar([...faltan]) + ".");
+  if(fs.some(x => x.revisar)) avisos.add("La factura menciona una retención, una provisión de fondos o una rectificación; compruebe el importe que debe pagar el cliente.");
+
+  pintarFacturaLeida(fs, mismas ? cuentas[0].c : null, [...avisos]);
+  usarTipoFactura(tipo);
+}
+
+function pintarFacturaLeida(fs, cta, avisos){
+  const caja = document.getElementById("facturaLeida");
+  caja.textContent = "";
+  const linea = (rotulo, valor) => {
+    if(!valor) return;
+    const d = document.createElement("div"), b = document.createElement("b");
+    b.textContent = valor;
+    d.append(rotulo + ": ", b);
+    caja.appendChild(d);
+  };
+  const f = fs[0], imp = x => x.importe ? `${formatearNumero(x.importe)} €` : "sin importe";
+  linea("Cliente", f.cliente);
+  linea(fs.length > 1 ? "Facturas" : "Factura", enumerar(fs.map(x => `${x.numero || "sin nº"} (${imp(x)})`)));
+  if(fs.length === 1) linea("Protocolo", [f.protocolo, f.fechaFirma].filter(Boolean).join(" · "));
+  linea("Cuenta", cta ? [cta.alias, notarioPorAlias(cta.alias)].filter(Boolean).join(" · ") : "");
+  avisos.forEach(a => {
+    const d = document.createElement("div");
+    d.className = "factura-avisos"; d.textContent = "⚠️ " + a;
+    caja.appendChild(d);
+  });
+  if(fs.length === 1){
+    const tipos = document.createElement("div");
+    tipos.className = "factura-tipos";
+    [["9","Reclamar el pago"],["1","Aviso de retirada con importe"]].forEach(([t, nombre]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.tipo = t; b.textContent = nombre;
+      b.addEventListener("click", () => usarTipoFactura(t));
+      tipos.appendChild(b);
+    });
+    caja.appendChild(tipos);
+  }
+  caja.classList.remove("hidden");
+}
+
+function usarTipoFactura(t){
+  if(selectsExtra().some(s => s.value && !tiposCompatibles(s.value, t))){
+    showToast("⚠️ Avisos incompatibles","Quite antes el aviso añadido");
+    return;
+  }
+  document.getElementById("tipoSMS").value = t;
+  ajustarFormulario();
+  document.querySelectorAll("#facturaLeida [data-tipo]").forEach(b => {
+    b.className = "btn btn-sm" + (b.dataset.tipo === t ? " btn-primary" : "");
+  });
+  document.getElementById("salida").value = "";
+  actualizarContador();
+  ocultarPreview();
+  mostrarCorreo(null);
+  generar();
+}
+
+function configurarZonaFactura(){
+  const zona = document.getElementById("zonaFactura"), input = document.getElementById("fileFactura");
+  const conArchivos = e => !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  const marcar = si => document.body.classList.toggle("arrastrando", si);
+  zona.addEventListener("click", () => input.click());
+  input.addEventListener("change", () => {
+    const fs = [...input.files];
+    input.value = "";
+    if(fs.length) cargarArchivosFactura(fs);
+  });
+  // Vale soltarla en cualquier punto de la página (si no, el navegador abriría el PDF)
+  window.addEventListener("dragover", e => {
+    if(!conArchivos(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    marcar(true);
+  });
+  window.addEventListener("dragleave", e => { if(!e.relatedTarget) marcar(false); });
+  window.addEventListener("drop", e => {
+    marcar(false);
+    if(!conArchivos(e)) return;
+    e.preventDefault();
+    const fs = [...e.dataTransfer.files];
+    if(fs.length) cargarArchivosFactura(fs);
+  });
+}
+
 /* ===================== INIT ===================== */
 (function(){
   // Tema
@@ -2143,6 +2803,9 @@ function configurarChipsVariables(){
 
   // Chips de campos variables (editor de plantillas)
   configurarChipsVariables();
+
+  // Zona para arrastrar la factura
+  configurarZonaFactura();
 
   // Contador inicial
   actualizarContador();

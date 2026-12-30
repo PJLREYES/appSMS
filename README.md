@@ -18,6 +18,7 @@ No instala programas ni necesita permisos de administrador. Para quitarlo: `Desi
 
 | Versión | Cambios |
 |---|---|
+| PJLR · V30/12.0 | **Arrastrar la factura en PDF**: rellena cliente, nº de protocolo, fecha, concepto, nº de factura, importe y cuenta del notario, y genera el SMS. El PDF se lee en el propio equipo. Por defecto prepara una reclamación (tipo 9), que ahora incluye también el protocolo y el notario; admite varias facturas del mismo cliente a la vez. El tipo 9 prepara además el texto para **WhatsApp y correo** (con asunto) y la **nota para el expediente de AGN**. |
 | PJLR · V29/12.2 | SMS con varios avisos: el formulario muestra cada aviso con sus propios campos debajo (primero todo el 1, después el 2, el 3…), en el mismo orden que el texto, con la Nota al final. |
 | PJLR · V29/12.1 | Nuevo tipo **9 — Reclamación de factura/s pendiente/s**: una o varias facturas con nº, fecha opcional e importe, total automático y cuenta bancaria. |
 | PJLR · V29/12.0 | Corregido el total del tipo 1: con solo **NOTARÍA** ya no se suma el impuesto de la Junta que hubiera quedado escrito. |
