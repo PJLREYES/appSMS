@@ -14,10 +14,15 @@ Generador de mensajes SMS / WhatsApp para clientes de la Notaría de Écija (avi
 
 No instala programas ni necesita permisos de administrador. Para quitarlo: `Desinstalar Generador SMS.cmd`.
 
+## Ayudante de WhatsApp (opcional)
+
+`instalador/Instalar Ayudante WhatsApp.cmd` permite que el botón *Poner PDF y texto en el chat* abra WhatsApp para Windows en el chat del móvil indicado y pegue la factura y el mensaje. **Nunca pulsa Enviar.** Se instala una vez por ordenador y usuario, sin permisos de administrador; registra el enlace `notariasms:` y solo se ejecuta al pulsar el botón. Los PDF se guardan en la carpeta temporal y se borran pasado un día, en el siguiente uso. Para quitarlo: `Desinstalar Ayudante WhatsApp.cmd`.
+
 ## Versiones
 
 | Versión | Cambios |
 |---|---|
+| PJLR · V30/12.2 | **Poner PDF y texto en el chat**: con el *ayudante de WhatsApp* instalado, abre el chat del móvil indicado y pega la factura y el mensaje; solo queda pulsar Enviar. |
 | PJLR · V30/12.1 | **PDF junto al mensaje de WhatsApp**: la factura cargada aparece como una ficha que se arrastra al chat, y *Compartir PDF y mensaje* la envía con el menú de Windows. |
 | PJLR · V30/12.0 | **Arrastrar la factura en PDF**: rellena cliente, nº de protocolo, fecha, concepto, nº de factura, importe y cuenta del notario, y genera el SMS. El PDF se lee en el propio equipo. Por defecto prepara una reclamación (tipo 9), que ahora incluye también el protocolo y el notario; admite varias facturas del mismo cliente a la vez. El tipo 9 prepara además el texto para **WhatsApp y correo** (con asunto) y la **nota para el expediente de AGN**. |
 | PJLR · V29/12.2 | SMS con varios avisos: el formulario muestra cada aviso con sus propios campos debajo (primero todo el 1, después el 2, el 3…), en el mismo orden que el texto, con la Nota al final. |
