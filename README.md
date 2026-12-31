@@ -22,6 +22,7 @@ No instala programas ni necesita permisos de administrador. Para quitarlo: `Desi
 
 | Versión | Cambios |
 |---|---|
+| PJLR · V31/12.1 | El texto de WhatsApp y correo dice «Le remitimos adjunta la/s factura/s». |
 | PJLR · V31/12.0 | **Impuestos en la reclamación**: se pueden añadir líneas de impuestos (Mod.600, 650, 651, plusvalía u otro concepto), que salen debajo de la factura y suman en el total. El protocolo completo sale también en las facturas de Inmaculada Mateos Martel. |
 | PJLR · V30/12.5 | **Importar contactos del móvil** al registro de teléfonos desde un archivo .vcf o .csv (iCloud, Google, Outlook); descarta los que no tienen nombre y se puede deshacer. |
 | PJLR · V30/12.4 | **Registro de teléfonos**: al enviar o copiar el mensaje se guarda el teléfono con su nombre; se busca por nombre o por número junto al envío o en la nueva pestaña *Teléfonos*, donde se puede añadir, editar, borrar, exportar e importar. |

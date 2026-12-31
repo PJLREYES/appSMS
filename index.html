@@ -622,7 +622,7 @@ textarea.drop-target{
       </div>
     </div>
     <div class="header-actions">
-      <span class="version-badge">PJLR · V31/12.0</span>
+      <span class="version-badge">PJLR · V31/12.1</span>
       <button class="btn btn-icon" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
     </div>
   </div>
@@ -2044,7 +2044,7 @@ function redactarCorreo(cliente, fs, cta, imps){
   const pl = (a, b) => prots.length === 1 ? a : b;
   const texto = [
     `Estimado/a *${cliente},*`,
-    `Le remitimos la/s factura/s ${nums}${conProt ? ` correspondiente${una ? "" : "s"} ${pl("al protocolo", "a los protocolos")} *${enumerar(prots)}*` : ""}`
+    `Le remitimos adjunta${una ? "" : "s"} la/s factura/s ${nums}${conProt ? ` correspondiente${una ? "" : "s"} ${pl("al protocolo", "a los protocolos")} *${enumerar(prots)}*` : ""}`
       + `${notario.nombre ? `, por los servicios prestados por el notario ${notario.nombre}` : ""}. `
       + (una ? "Dicha factura se encuentra" : "Dichas facturas se encuentran")
       + ` actualmente pendiente${una ? "" : "s"} de abono, por lo que le agradeceríamos que procedieran a su regularización a la mayor brevedad posible.`
