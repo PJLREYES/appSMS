@@ -495,6 +495,7 @@ select[size] option:checked{ background:var(--accentBg); color:var(--accent); }
 /* ─── HIDDEN ─── */
 .hidden{ display:none !important; }
 .fila-factura{ display:grid; grid-template-columns:1.2fr 1fr 1.1fr 1fr auto; gap:8px; align-items:center; margin-bottom:8px; }
+.fila-factura.fila-impuesto{ grid-template-columns:3.3fr 1fr auto; }
 .fila-factura input{ min-width:0; }
 @media(max-width:480px){ .fila-factura{ grid-template-columns:1fr 1fr; padding-bottom:8px; border-bottom:1px solid var(--border); } }
 
@@ -621,7 +622,7 @@ textarea.drop-target{
       </div>
     </div>
     <div class="header-actions">
-      <span class="version-badge">PJLR · V30/12.5</span>
+      <span class="version-badge">PJLR · V31/12.0</span>
       <button class="btn btn-icon" onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
     </div>
   </div>
@@ -801,6 +802,15 @@ textarea.drop-target{
               <span>➕</span> Añadir otra factura
             </button>
             <div class="helper">El protocolo y la fecha son opcionales. Las filas vacías no se tienen en cuenta.</div>
+          </div>
+          <div class="form-group">
+            <label class="field-label">Impuestos pendientes (opcional)</label>
+            <div id="listaImpuestos"></div>
+            <datalist id="conceptosImpuesto"></datalist>
+            <button type="button" class="btn btn-sm" onclick="anadirImpuesto(true)">
+              <span>➕</span> Añadir impuesto
+            </button>
+            <div class="helper">Cada línea sale debajo de la factura. Puede repetir el mismo modelo.</div>
           </div>
           <div class="form-group">
             <label class="field-label">Total pendiente (€)</label>
@@ -1228,7 +1238,7 @@ function notarioPorAlias(alias){
    Sin "protocolo", el correo lleva el nº tal como está en la factura. */
 const NOTARIOS_CORREO = {
   MAG: {nombre:"GARCIA ORTIZ, MARIA DE LOS ANGELES", protocolo:"OR.02"},
-  IMM: {nombre:"MATEOS MARTEL, INMACULADA", protocolo:""}   // PENDIENTE DE CONFIRMAR su comienzo
+  IMM: {nombre:"MATEOS MARTEL, INMACULADA", protocolo:"OR.01"}
 };
 function notarioCorreo(alias){
   return NOTARIOS_CORREO[(alias || "").toUpperCase().slice(0,3)] || {nombre:"", protocolo:""};
@@ -1607,7 +1617,7 @@ function anadirFactura(enfocar){
   fila.querySelector(".fac-importe").addEventListener("input", calcularTotalFacturas);
   fila.querySelector("button").addEventListener("click", () => {
     fila.remove();
-    if(!document.querySelector(".fila-factura")) anadirFactura();
+    if(!document.querySelector("#listaFacturas .fila-factura")) anadirFactura();
     calcularTotalFacturas();
   });
   document.getElementById("listaFacturas").appendChild(fila);
@@ -1616,14 +1626,51 @@ function anadirFactura(enfocar){
 
 /* Facturas escritas; las filas vacías se descartan */
 function leerFacturas(){
-  return [...document.querySelectorAll(".fila-factura")].map(fila => {
+  return [...document.querySelectorAll("#listaFacturas .fila-factura")].map(fila => {
     const v = c => fila.querySelector(c).value.trim().toUpperCase();
     return {firma:fila.dataset.firma || "", num:v(".fac-num"), prot:v(".fac-prot"), fecha:v(".fac-fecha"), importeTxt:v(".fac-importe"), importe:normalizarNumero(v(".fac-importe"))};
   }).filter(x => x.num || x.prot || x.fecha || x.importeTxt);
 }
 function sumarFacturas(facturas){ return facturas.reduce((s, x) => s + x.importe, 0); }
+
+/* Impuestos que se reclaman con la factura. Los conceptos son sugerencias: se puede escribir cualquier otro. */
+const CONCEPTOS_IMPUESTO = [
+  "Mod.600 Junta de Andalucía", "Mod.650 Junta de Andalucía", "Mod.651 Junta de Andalucía", "Plusvalía municipal"
+];
+function anadirImpuesto(enfocar){
+  const lista = document.getElementById("listaImpuestos"), datos = document.getElementById("conceptosImpuesto");
+  if(!datos.childElementCount) CONCEPTOS_IMPUESTO.forEach(c => datos.appendChild(new Option("", c)));
+  const anterior = lista.lastElementChild ? lista.lastElementChild.querySelector(".imp-concepto").value : "";
+  const fila = document.createElement("div");
+  fila.className = "fila-factura fila-impuesto";
+  fila.innerHTML = '<input class="imp-concepto" list="conceptosImpuesto" placeholder="Ej.: Mod.651 Junta de Andalucía" aria-label="Concepto del impuesto">'
+    + '<input class="imp-importe" placeholder="Importe €" aria-label="Importe del impuesto">'
+    + '<button type="button" class="btn btn-icon" title="Quitar este impuesto" aria-label="Quitar este impuesto">✕</button>';
+  fila.querySelector(".imp-concepto").value = anterior;   // lo habitual es repetir el modelo
+  fila.querySelector(".imp-importe").addEventListener("input", calcularTotalFacturas);
+  fila.addEventListener("change", regenerarConImpuestos);
+  fila.querySelector("button").addEventListener("click", () => {
+    fila.remove();
+    calcularTotalFacturas();
+    regenerarConImpuestos();
+  });
+  lista.appendChild(fila);
+  if(enfocar) fila.querySelector(anterior ? ".imp-importe" : ".imp-concepto").focus();
+}
+/* Impuestos escritos; las filas vacías se descartan */
+function leerImpuestos(){
+  return [...document.querySelectorAll(".fila-impuesto")].map(fila => {
+    const importeTxt = fila.querySelector(".imp-importe").value.trim();
+    return {concepto:fila.querySelector(".imp-concepto").value.replace(/\*/g, "").replace(/\s+/g, " ").trim(), importeTxt, importe:normalizarNumero(importeTxt)};
+  }).filter(x => x.concepto || x.importeTxt);
+}
+/* Si el mensaje ya estaba hecho, se rehace para no enviarlo sin los impuestos */
+function regenerarConImpuestos(){
+  if(!document.getElementById("salida").value || !tiposSeleccionados().includes("9")) return;
+  if(leerImpuestos().every(x => x.concepto && x.importe > 0)) generar();
+}
 function calcularTotalFacturas(){
-  const total = sumarFacturas(leerFacturas());
+  const total = sumarFacturas(leerFacturas()) + sumarFacturas(leerImpuestos());
   document.getElementById("totalFacturas").value = total > 0 ? formatearNumero(total) : "";
 }
 /* ["A","B","C"] → "A, B y C" */
@@ -1891,11 +1938,13 @@ function redactarAviso(t, ctx){
   if(t === "9"){
     const cl  = may("cliente");
     const fs  = leerFacturas();
+    const imps = leerImpuestos();
     const cta = cuentaDe("cuentaFacturas");
     const faltan = [];
     if(!cl) faltan.push("cliente");
     if(!fs.length || fs.some(x => !x.num)) faltan.push("nº de factura");
     if(!fs.length || fs.some(x => !(x.importe > 0))) faltan.push("importe de cada factura");
+    if(imps.some(x => !x.concepto || !(x.importe > 0))) faltan.push("concepto e importe de cada impuesto");
     if(!cta) faltan.push("cuenta bancaria");
     if(faltan.length) return err("⚠️ Faltan datos","Complete: " + faltan.join(", "));
     if(new Set(fs.map(x => x.num)).size < fs.length) return err("⚠️ Factura repetida","Hay dos filas con el mismo nº de factura");
@@ -1914,8 +1963,10 @@ function redactarAviso(t, ctx){
     const deuda  = una
       ? `consta pendiente de pago la factura${emisor} ${datos(fs[0])}, por importe de: *${total} Eu.*`
       : `constan pendientes de pago las facturas${emisor} ${enumerar(fs.map(x => `${datos(x)} (${formatearNumero(x.importe)} Eu.)`))}, por un importe total de: *${total} Eu.*`;
-    return {cuenta:cta, correo:redactarCorreo(cl, fs, cta),
-      texto:`${inicio} que, a nombre de: *${cl}*, ${deuda} El pago lo puede realizar mediante transferencia bancaria a la cuenta del *${cta.banco} nº: ${cta.iban}* indicando ${referencia}. Si ya ha realizado el pago, le rogamos que no tenga en cuenta este mensaje.`};
+    const impuestos = imps.length
+      ? ` También ${imps.length === 1 ? "está pendiente" : "están pendientes"}: ${enumerar(imps.map(x => `${x.concepto} (${formatearNumero(x.importe)} Eu.)`))}. Total a pagar: *${formatearNumero(sumarFacturas(fs) + sumarFacturas(imps))} Eu.*` : "";
+    return {cuenta:cta, correo:redactarCorreo(cl, fs, cta, imps),
+      texto:`${inicio} que, a nombre de: *${cl}*, ${deuda}${impuestos} El pago lo puede realizar mediante transferencia bancaria a la cuenta del *${cta.banco} nº: ${cta.iban}* indicando ${referencia}. Si ya ha realizado el pago, le rogamos que no tenga en cuenta este mensaje.`};
   }
 
   /* — Datos de la escritura: 1, 2, 4, 5 y 8 — */
@@ -1976,7 +2027,7 @@ function redactarAviso(t, ctx){
 }
 
 /* Reclamación con el formato del correo de la Notaría (vale también para WhatsApp) */
-function redactarCorreo(cliente, fs, cta){
+function redactarCorreo(cliente, fs, cta, imps){
   const notario = notarioCorreo(cta.alias), una = fs.length === 1;
   const num  = x => x.num.replace(/\s*\/\s*/g, " / ");
   const eur  = n => `${formatearNumero(n)}€`;
@@ -1986,7 +2037,10 @@ function redactarCorreo(cliente, fs, cta){
       ? `${notario.protocolo}.${anio[0]}.${x.prot.padStart(5, "0")}` : x.prot;
   };
   const prots = [...new Set(fs.map(prot))], conProt = prots.every(Boolean), nums = enumerar(fs.map(num));
-  const total = eur(sumarFacturas(fs));
+  const total = eur(sumarFacturas(fs) + sumarFacturas(imps));
+  // Los importes más cortos llevan más espacio delante, para que queden alineados
+  const largo = Math.max(...[...fs, ...imps].map(x => eur(x.importe).length));
+  const hueco = x => " ".repeat(1 + 2 * (largo - eur(x.importe).length));
   const pl = (a, b) => prots.length === 1 ? a : b;
   const texto = [
     `Estimado/a *${cliente},*`,
@@ -1997,7 +2051,8 @@ function redactarCorreo(cliente, fs, cta){
       + ` Una vez ${una ? "liquidada" : "liquidadas"}, podrá pasar a retirar la documentación/escritura.`,
     "",
     "*Importes pendientes:*",
-    ...fs.map(x => `      Factura nº ${num(x)} ............... *${eur(x.importe)}*`),
+    ...fs.map(x => `      Factura nº ${num(x)} ...............${hueco(x)}*${eur(x.importe)}*`),
+    ...imps.map(x => `      ${x.concepto}....${hueco(x)}*${eur(x.importe)}*`),
     ...(una ? [] : [`      Total ............... *${total}*`]),
     "",
     `El pago lo puede realizar mediante transferencia bancaria a la cuenta del ${cta.banco} nº *${cta.iban}* indicando `
@@ -2006,7 +2061,8 @@ function redactarCorreo(cliente, fs, cta){
     "Atentamente,"
   ].join("\n");
   const asunto = `Factura${una ? "" : "s"} ${nums}${conProt ? ` (${prots.join(", ")})` : ""}`
-    + `${notario.nombre ? `, notario ${notario.nombre}` : ""} | ${una ? "Factura" : "Total"}: ${total} |`;
+    + `${notario.nombre ? `, notario ${notario.nombre}` : ""} | `
+    + (una ? `Factura: ${eur(fs[0].importe)} |${imps.length ? ` Impuestos: ${eur(sumarFacturas(imps))} |` : ""}` : `Total: ${total} |`);
   return {asunto, texto};
 }
 
@@ -2033,7 +2089,7 @@ function copiarCorreo(){
   if(!txt || !window.ClipboardItem){ copiarTexto(plano); return; }
   const html = '<div style="font-family:Calibri,sans-serif;font-size:11pt">' + txt
     .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
-    .replace(/\*(.*?)\*/g,"<b>$1</b>").replace(/^ +/gm, e => "&nbsp;".repeat(e.length))
+    .replace(/\*(.*?)\*/g,"<b>$1</b>").replace(/^ +| {2,}/gm, e => "&nbsp;".repeat(e.length))
     .replace(/https:\/\/\S+/g, u => `<a href="${u}">${u}</a>`).replace(/\n/g,"<br>") + "</div>";
   navigator.clipboard.write([new ClipboardItem({
     "text/html":  new Blob([html],  {type:"text/html"}),
@@ -2086,6 +2142,7 @@ function limpiar(){
   recogerCampos();
   document.getElementById("avisosExtra").innerHTML = "";
   document.getElementById("listaFacturas").innerHTML = "";
+  document.getElementById("listaImpuestos").innerHTML = "";
   anadirFactura();
   calcularTotalFacturas();
   ajustarFormulario();
